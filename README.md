@@ -1,5 +1,8 @@
 # @storio/rich-text-editor
 
+[![CI](https://github.com/MostofaSeum/RichTextEditor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MostofaSeum/RichTextEditor/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/MostofaSeum/RichTextEditor/branch/main/graph/badge.svg)](https://codecov.io/gh/MostofaSeum/RichTextEditor)
+
 A plug-and-play, zero-config WYSIWYG rich text editor & code customizer library for **React** and **Next.js**.
 
 Designed for production web apps, CMS platforms, and SaaS dashboards. It gives your team full Word-style visual editing, a single-file **Code** tab (HTML with inline CSS & JavaScript) with live preview, drag-and-drop image uploading with corner drag-to-resize, and matching reader components.
@@ -19,6 +22,7 @@ Designed for production web apps, CMS platforms, and SaaS dashboards. It gives y
 5. [Controlling Size, Spacing & Container Width](#-controlling-size-spacing--container-width)
 6. [Props & API Reference](#-props--api-reference)
 7. [Features Included](#-features-included)
+8. [Development](#-development)
 
 ---
 
@@ -388,10 +392,40 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 - **Shapes & Embellishments**: Pre-built SVGs and badges (Shields, Stars, Process badges, Directional arrows).
 - **Drawing Pad**: Built-in canvas sketch pad for handwritten signatures and drawings.
 - **MS Word (.docx) Import**: Native Word document importer via Mammoth.
-- **Document Layout Templates**: 11 one-click layouts (newsletters, academic circulars, course syllabi, pricing tables, faculty showcases).
+- **Document Layout Templates**: 9 one-click layouts (newsletters, academic circulars, course syllabi, pricing tables, faculty showcases).
 - **Voice Typing**: Built-in Web Speech API dictation.
 - **Non-destructive Inline Translation**: Google Translate integration (English, Bengali, Arabic, Spanish, Hindi, French).
 - **Utilities**: Search & Replace bar, Fullscreen mode (`⛶`), live word count and reading time statistics.
+
+---
+
+## 🛠️ Development
+
+Requires Node.js 20 or 22 and npm.
+
+```bash
+npm install            # also builds dist/ through the "prepare" script
+npm test               # run the test suite once
+npm run test:watch     # re-run tests on file changes
+npm run test:coverage  # run tests and write a coverage report to coverage/
+npm run lint           # ESLint
+npm run typecheck      # tsc --noEmit (source and tests)
+npm run build          # build dist/ (content CSS, Tailwind CSS, JS + type declarations)
+npm run test:ui        # manual playground (Vite dev server serving /test)
+```
+
+### How the tests work
+
+- Tests live in [`tests/`](tests) and run with [Vitest](https://vitest.dev), [React Testing Library](https://testing-library.com/react) and jsdom.
+- They cover typing, bold/italic/heading toolbar actions, table insertion and editing, layout templates, `.docx` import, voice typing, image upload/URL/drag-and-drop, the `CodePenEditor` code tab and live preview, and `RichTextRenderer`.
+- jsdom has no editing engine. [`tests/setup/execCommandShim.ts`](tests/setup/execCommandShim.ts) implements the few `document.execCommand` commands the tests use (`bold`, `italic`, `underline`, `formatBlock`, `insertText`, `insertHTML`, `insertImage`). The setup file also keeps the selection when a `contenteditable` element is focused, as browsers do, and approximates `innerText`.
+- The `.docx` test runs the real Mammoth converter on [`tests/fixtures/sample.docx`](tests/fixtures). Regenerate that file with `node tests/fixtures/make-docx-fixture.mjs`.
+- The Web Speech API and file uploads are mocked in the tests.
+- Coverage has a minimum threshold in [`vitest.config.ts`](vitest.config.ts). `npm run test:coverage` fails if coverage drops below it.
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request to `main`, on Node 20 and 22. It runs lint, typecheck, tests with coverage, and the build. The Node 22 job uploads coverage to Codecov and keeps the HTML/LCOV report as a build artifact.
 
 ---
 

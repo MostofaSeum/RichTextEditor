@@ -1006,13 +1006,11 @@ function RichTextEditor({
     e.stopPropagation();
     if (!selectedImg) return;
     const startX = e.clientX;
-    const startY = e.clientY;
     const startWidth = selectedImg.clientWidth || selectedImg.offsetWidth;
     const startHeight = selectedImg.clientHeight || selectedImg.offsetHeight;
     const ratio = startWidth / startHeight;
     const handleMouseMove = (moveEvent) => {
       const dX = moveEvent.clientX - startX;
-      const dY = moveEvent.clientY - startY;
       let newWidth = startWidth;
       if (handle === "bottom-right" || handle === "top-right") {
         newWidth = Math.max(40, startWidth + dX);
@@ -1139,6 +1137,8 @@ function RichTextEditor({
     document.addEventListener("selectionchange", checkSelection);
     return () => document.removeEventListener("selectionchange", checkSelection);
   }, []);
+  const handleInputRef = useRef(handleInput);
+  handleInputRef.current = handleInput;
   useEffect(() => {
     if (typeof window !== "undefined") {
       const win = window;
@@ -1155,7 +1155,7 @@ function RichTextEditor({
             const transcript = result[0].transcript;
             editorRef.current?.focus();
             document.execCommand("insertText", false, transcript + " ");
-            handleInput();
+            handleInputRef.current();
           }
         };
         rec.onend = () => {
@@ -1165,9 +1165,16 @@ function RichTextEditor({
           setIsListening(false);
         };
         recognitionRef.current = rec;
+        return () => {
+          try {
+            rec.stop();
+          } catch {
+          }
+          recognitionRef.current = null;
+        };
       }
     }
-  }, [handleInput]);
+  }, []);
   useEffect(() => {
     if (typeof window !== "undefined") {
       const savedDraft = localStorage.getItem("storio_rte_draft");
@@ -1690,7 +1697,7 @@ function RichTextEditor({
   const handleSearchReplace = useCallback((replaceAll = false) => {
     if (!editorRef.current || !searchQuery) return;
     if (replaceAll) {
-      const regex = new RegExp(searchQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), "gi");
+      const regex = new RegExp(searchQuery.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&"), "gi");
       editorRef.current.innerHTML = editorRef.current.innerHTML.replace(regex, replaceQuery);
       handleInput();
     } else {

@@ -1033,14 +1033,12 @@ export function RichTextEditor({
         if (!selectedImg) return;
 
         const startX = e.clientX;
-        const startY = e.clientY;
         const startWidth = selectedImg.clientWidth || selectedImg.offsetWidth;
         const startHeight = selectedImg.clientHeight || selectedImg.offsetHeight;
         const ratio = startWidth / startHeight;
 
         const handleMouseMove = (moveEvent: MouseEvent) => {
             const dX = moveEvent.clientX - startX;
-            const dY = moveEvent.clientY - startY;
 
             let newWidth = startWidth;
             if (handle === 'bottom-right' || handle === 'top-right') {
@@ -1188,6 +1186,13 @@ export function RichTextEditor({
         return () => document.removeEventListener('selectionchange', checkSelection);
     }, []);
 
+    // The recognizer is created once. It reads the latest handleInput through a
+    // ref: re-creating it whenever onChange changed identity (every parent
+    // render for an inline callback) replaced a running recognizer with an idle
+    // one, so the mic button could no longer stop dictation.
+    const handleInputRef = useRef(handleInput);
+    handleInputRef.current = handleInput;
+
     useEffect(() => {
         if (typeof window !== 'undefined') {
             const win = window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown };
@@ -1219,7 +1224,7 @@ export function RichTextEditor({
                         const transcript = result[0].transcript;
                         editorRef.current?.focus();
                         document.execCommand('insertText', false, transcript + ' ');
-                        handleInput();
+                        handleInputRef.current();
                     }
                 };
 
@@ -1232,9 +1237,18 @@ export function RichTextEditor({
                 };
 
                 (recognitionRef as { current: unknown }).current = rec;
+
+                return () => {
+                    try {
+                        rec.stop();
+                    } catch {
+                        // not running
+                    }
+                    (recognitionRef as { current: unknown }).current = null;
+                };
             }
         }
-    }, [handleInput]);
+    }, []);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -1881,7 +1895,7 @@ export function RichTextEditor({
         if (!editorRef.current || !searchQuery) return;
 
         if (replaceAll) {
-            const regex = new RegExp(searchQuery.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'gi');
+            const regex = new RegExp(searchQuery.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'gi');
             editorRef.current.innerHTML = editorRef.current.innerHTML.replace(regex, replaceQuery);
             handleInput();
         } else {
@@ -1956,7 +1970,7 @@ export function RichTextEditor({
             const data = await response.json();
             let translatedText = '';
             if (data && data[0]) {
-                data[0].forEach((segment: any) => {
+                data[0].forEach((segment: Array<string | null>) => {
                     if (segment[0]) translatedText += segment[0];
                 });
             }
@@ -2176,7 +2190,7 @@ export function RichTextEditor({
             if (!arrayBuffer) return;
 
             try {
-                const convertImageOption = mammoth.images ? mammoth.images.imgElement(function(image: any) {
+                const convertImageOption = mammoth.images ? mammoth.images.imgElement(function(image: { contentType: string; readAsBase64String: () => Promise<string> }) {
                     return image.readAsBase64String().then(function(base64String: string) {
                         return {
                             src: "data:" + image.contentType + ";base64," + base64String

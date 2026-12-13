@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { CodePenEditor, type CodeOutput } from '../src';
 import { selectText } from './helpers';
 
-const preview = () => screen.getByTitle('Live Combined Preview') as HTMLIFrameElement;
+/** Open the Preview tab and return its iframe. */
+function preview() {
+    fireEvent.click(screen.getByRole('button', { name: /^Preview$/ }));
+    return screen.getByTitle('Live Combined Preview') as HTMLIFrameElement;
+}
 const srcDoc = () => preview().getAttribute('srcdoc') ?? '';
 
 function openCodeTab() {
@@ -109,11 +113,24 @@ describe('CodePenEditor', () => {
         expect(textarea.value).toBe('<style>\np{margin:0}\n</style>\n\n<p>legacy</p>\n\n<script>\ninit()\n</script>');
     });
 
+    it('shows the preview only in its own tab, in place of the editor', () => {
+        const { container } = render(<CodePenEditor initialCode="<p>Tabbed</p>" />);
+        expect(screen.queryByTitle('Live Combined Preview')).not.toBeInTheDocument();
+
+        preview();
+        expect(container.querySelector('[contenteditable]')).not.toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+        openCodeTab();
+        expect(screen.queryByTitle('Live Combined Preview')).not.toBeInTheDocument();
+    });
+
     it('falls back to the demo code when nothing is provided, and can hide the preview', () => {
         const { rerender } = render(<CodePenEditor />);
         expect(srcDoc()).toContain('Welcome to My Custom Blog Section');
 
         rerender(<CodePenEditor showPreview={false} />);
         expect(screen.queryByTitle('Live Combined Preview')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Preview$/ })).not.toBeInTheDocument();
     });
 });

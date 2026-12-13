@@ -158,7 +158,7 @@ export function CodePenEditor(props: CodePenEditorProps) {
         onInsertImageClick,
     } = props;
 
-    const [activeTab, setActiveTab] = useState<'visual' | 'code'>('visual');
+    const [activeTab, setActiveTab] = useState<'visual' | 'code' | 'preview'>('visual');
     const [code, setCode] = useState(() => buildInitialCode(props));
     const parsed = useMemo(() => parseCode(code), [code]);
 
@@ -226,11 +226,18 @@ ${code}
                         <Code className="w-3.5 h-3.5" />
                         Code
                     </button>
+                    {showPreview && (
+                        <button type="button" onClick={() => setActiveTab('preview')} className={tabClass('preview')}>
+                            <Eye className="w-3.5 h-3.5" />
+                            Preview
+                        </button>
+                    )}
                 </div>
 
                 <div className="text-[11px] font-medium text-gray-400">
                     {activeTab === 'visual' && 'Formatting toolbar active'}
                     {activeTab === 'code' && 'HTML with inline <style> and <script>'}
+                    {activeTab === 'preview' && 'Rendered output with styles and scripts'}
                 </div>
             </div>
 
@@ -260,29 +267,18 @@ ${code}
                         />
                     </div>
                 )}
-            </div>
 
-            {/* Live Combined Output Preview */}
-            {showPreview && (
-                <div className="border-t border-gray-200 bg-gray-50 flex flex-col">
-                    <div className="flex items-center justify-between px-3 py-2 bg-gray-100 border-b border-gray-200">
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wide">
-                            <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                            Live Output
-                        </span>
-                        <span className="text-[11px] text-gray-500">
-                            Updates live as you edit Visual or Code
-                        </span>
-                    </div>
+                {/* Live Combined Output Preview */}
+                {showPreview && activeTab === 'preview' && (
                     <iframe
                         srcDoc={previewSrcDoc}
                         title="Live Combined Preview"
-                        className="w-full bg-white border-0"
-                        style={{ height: 260 }}
+                        className="block w-full bg-white border-0"
+                        style={{ height: minHeight }}
                         sandbox="allow-scripts allow-modals"
                     />
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 }

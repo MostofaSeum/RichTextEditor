@@ -158,7 +158,7 @@ export function SimpleArticleEditor() {
 ---
 
 ### B. Visual + Code Customizer (`<CodePenEditor />`)
-For CMS or power users: a **Visual Editor** tab plus a single **Code** tab where HTML, inline `<style>` CSS and inline `<script>` JS live together in one file, with a live sandboxed preview. Edits in the Visual tab only touch the markup; your `<style>` and `<script>` blocks are preserved.
+For CMS or power users: a **Visual Editor** tab plus a single **Code** tab where HTML, inline `<style>` CSS and inline `<script>` JS live together in one file, plus a **Preview** tab that shows the rendered result in a sandboxed iframe, in place of the editor. Edits in the Visual tab only touch the markup; your `<style>` and `<script>` blocks are preserved.
 
 ```tsx
 'use client';
@@ -354,7 +354,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `initialHtml` / `initialCss` / `initialJs` | `string` | `undefined` | **Deprecated.** Merged into one file when `initialCode` is not set |
 | `onChange` | `(output: CodeOutput) => void` | `undefined` | Emits `{ code, html, css, js, combinedHtml }` (`html`/`css`/`js` are extracted from `code`) |
 | `minHeight` | `number` | `350` | Minimum height in pixels |
-| `showPreview` | `boolean` | `true` | Show/hide the live combined preview iframe |
+| `showPreview` | `boolean` | `true` | Show/hide the Preview tab (live sandboxed iframe) |
 | `onUploadImage` | `(file: File) => Promise<string> \| string` | `undefined` | Custom cloud uploader hook |
 
 ### `<RichTextRenderer />`

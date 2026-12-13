@@ -3429,11 +3429,16 @@ ${code}
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", onClick: () => setActiveTab("code"), className: tabClass("code"), children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_lucide_react2.Code, { className: "w-3.5 h-3.5" }),
           "Code"
+        ] }),
+        showPreview && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", onClick: () => setActiveTab("preview"), className: tabClass("preview"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_lucide_react2.Eye, { className: "w-3.5 h-3.5" }),
+          "Preview"
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "text-[11px] font-medium text-gray-400", children: [
         activeTab === "visual" && "Formatting toolbar active",
-        activeTab === "code" && "HTML with inline <style> and <script>"
+        activeTab === "code" && "HTML with inline <style> and <script>",
+        activeTab === "preview" && "Rendered output with styles and scripts"
       ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex-1", children: [
@@ -3457,23 +3462,14 @@ ${code}
           spellCheck: false,
           placeholder: "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>"
         }
-      ) })
-    ] }),
-    showPreview && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "border-t border-gray-200 bg-gray-50 flex flex-col", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex items-center justify-between px-3 py-2 bg-gray-100 border-b border-gray-200", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wide", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_lucide_react2.Eye, { className: "w-3.5 h-3.5 text-indigo-600" }),
-          "Live Output"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "text-[11px] text-gray-500", children: "Updates live as you edit Visual or Code" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      ) }),
+      showPreview && activeTab === "preview" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         "iframe",
         {
           srcDoc: previewSrcDoc,
           title: "Live Combined Preview",
-          className: "w-full bg-white border-0",
-          style: { height: 260 },
+          className: "block w-full bg-white border-0",
+          style: { height: minHeight },
           sandbox: "allow-scripts allow-modals"
         }
       )

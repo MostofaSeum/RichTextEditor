@@ -13,7 +13,7 @@ function Playground() {
           Interactive Blog Customizer — Single-File Code
         </h1>
         <p style={{ margin: 0, color: '#64748b', fontSize: 14 }}>
-          Users edit in the <strong>Visual Editor</strong> or write a single <strong>Code</strong> file with HTML plus inline <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code>. The output updates live below!
+          Users edit in the <strong>Visual Editor</strong> or write a single <strong>Code</strong> file with HTML plus inline <code>&lt;style&gt;</code> and <code>&lt;script&gt;</code>. Open the <strong>Preview</strong> tab to see the rendered result.
         </p>
       </header>
 

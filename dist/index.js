@@ -3457,7 +3457,7 @@ ${code}
         {
           value: code,
           onChange: (e) => updateCode(e.target.value),
-          className: "w-full p-4 font-mono text-xs bg-slate-900 text-slate-100 outline-none resize-none",
+          className: "w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none",
           style: { minHeight },
           spellCheck: false,
           placeholder: "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>"

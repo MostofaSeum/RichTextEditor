@@ -80,14 +80,20 @@ Then restart your dev server (and clear the Next.js cache with `rm -rf .next` if
 Every release is tagged. Pin a version by adding `#<tag>`:
 
 ```bash
-npm install github:MostofaSeum/RichTextEditor#v1.1.0   # latest: single Code tab
-npm install github:MostofaSeum/RichTextEditor#v1.0.0   # previous: separate HTML / CSS / JS tabs
+npm install github:MostofaSeum/RichTextEditor#v1.2.0   # latest: Preview tab
+npm install github:MostofaSeum/RichTextEditor#v1.1.0   # single Code tab, preview below the editor
+npm install github:MostofaSeum/RichTextEditor#v1.0.0   # separate HTML / CSS / JS tabs
 ```
 
 Check which version you have:
 ```bash
 npm ls @storio/rich-text-editor
 ```
+
+### Upgrading from v1.1.0 to v1.2.0
+`<CodePenEditor />` now has three tabs: **Visual Editor**, **Code** and **Preview**. The live preview no longer appears below the editor. Open the **Preview** tab to see the rendered result in the editor's place.
+
+**No code changes are required.** All props and the `onChange` output are unchanged. `showPreview={false}` now hides the Preview tab, and the preview height follows `minHeight`.
 
 ### Upgrading from v1.0.0 to v1.1.0
 `<CodePenEditor />` now has two tabs, **Visual Editor** and **Code**, instead of separate HTML, CSS and JS tabs. In the Code tab, write one file with HTML plus inline `<style>` and `<script>` tags.

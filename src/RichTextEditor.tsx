@@ -1020,6 +1020,43 @@ export function RichTextEditor({
     const [searchQuery, setSearchQuery] = useState('');
     const [replaceQuery, setReplaceQuery] = useState('');
     const [showStats, setShowStats] = useState(false);
+    // The statistics popup is drawn on document.body, fixed next to its button, so the editor's clipping box
+    // and a host page's fixed header can never hide it. It opens below the button when there is room, else above.
+    const statsButtonRef = useRef<HTMLButtonElement>(null);
+    const statsPopupRef = useRef<HTMLDivElement>(null);
+    const [statsPosition, setStatsPosition] = useState<{ top: number; left: number } | null>(null);
+    useLayoutEffect(() => {
+        if (!showStats) {
+            setStatsPosition(null);
+            return;
+        }
+        const place = () => {
+            const button = statsButtonRef.current;
+            const popup = statsPopupRef.current;
+            if (!button || !popup) return;
+            const anchor = button.getBoundingClientRect();
+            const { offsetWidth: width, offsetHeight: height } = popup;
+            const gap = 4;
+            const spaceBelow = window.innerHeight - anchor.bottom;
+            const below = spaceBelow >= height + gap || spaceBelow >= anchor.top;
+            const top = below ? anchor.bottom + gap : anchor.top - height - gap;
+            const left = Math.min(Math.max(8, anchor.right - width), window.innerWidth - width - 8);
+            setStatsPosition({ top, left });
+        };
+        place();
+        // It stays open while typing, so the counts can be watched; Escape, ✕ or the button close it.
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setShowStats(false);
+        };
+        window.addEventListener('scroll', place, true);
+        window.addEventListener('resize', place);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            window.removeEventListener('scroll', place, true);
+            window.removeEventListener('resize', place);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [showStats]);
 
     const [isListening, setIsListening] = useState(false);
     const recognitionRef = useRef<unknown>(null);
@@ -3005,15 +3042,24 @@ export function RichTextEditor({
                     </span>
                 </div>
                 <button
+                    ref={statsButtonRef}
                     type="button"
+                    aria-expanded={showStats}
                     onClick={() => setShowStats(!showStats)}
                     className="text-[10px] text-indigo-600 hover:text-indigo-800 font-bold transition-colors cursor-pointer flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-indigo-50 border border-transparent hover:border-indigo-100"
                 >
                     Detail Statistics ({stats.words} {stats.words === 1 ? 'word' : 'words'})
                 </button>
 
-                {showStats && (
-                    <div className="absolute right-4 bottom-full mb-1 z-50 bg-white border border-gray-200 rounded-xl shadow-2xl p-4 w-64 select-none animate-fadeIn">
+                {showStats && mounted && createPortal(
+                    <div
+                        ref={statsPopupRef}
+                        role="dialog"
+                        aria-label="Document Statistics"
+                        // Hidden until placed, so it never flashes in the wrong spot. Above the fullscreen editor too.
+                        style={{ position: 'fixed', top: statsPosition?.top ?? 0, left: statsPosition?.left ?? 0, zIndex: 2147482600, visibility: statsPosition ? 'visible' : 'hidden' }}
+                        className="bg-white border border-gray-200 rounded-xl shadow-2xl p-4 w-64 select-none animate-fadeIn"
+                    >
                         <div className="flex items-center justify-between border-b border-gray-100 pb-2 mb-3">
                             <span className="text-xs font-bold text-gray-800">
                                 Document Statistics
@@ -3052,7 +3098,8 @@ export function RichTextEditor({
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </div>,
+                    document.body
                 )}
             </div>
 

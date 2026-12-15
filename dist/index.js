@@ -983,6 +983,40 @@ function RichTextEditor({
   const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
   const [replaceQuery, setReplaceQuery] = (0, import_react.useState)("");
   const [showStats, setShowStats] = (0, import_react.useState)(false);
+  const statsButtonRef = (0, import_react.useRef)(null);
+  const statsPopupRef = (0, import_react.useRef)(null);
+  const [statsPosition, setStatsPosition] = (0, import_react.useState)(null);
+  (0, import_react.useLayoutEffect)(() => {
+    if (!showStats) {
+      setStatsPosition(null);
+      return;
+    }
+    const place = () => {
+      const button = statsButtonRef.current;
+      const popup = statsPopupRef.current;
+      if (!button || !popup) return;
+      const anchor = button.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = popup;
+      const gap = 4;
+      const spaceBelow = window.innerHeight - anchor.bottom;
+      const below = spaceBelow >= height + gap || spaceBelow >= anchor.top;
+      const top = below ? anchor.bottom + gap : anchor.top - height - gap;
+      const left = Math.min(Math.max(8, anchor.right - width), window.innerWidth - width - 8);
+      setStatsPosition({ top, left });
+    };
+    place();
+    const onKey = (event) => {
+      if (event.key === "Escape") setShowStats(false);
+    };
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showStats]);
   const [isListening, setIsListening] = (0, import_react.useState)(false);
   const recognitionRef = (0, import_react.useRef)(null);
   const [showDraftBanner, setShowDraftBanner] = (0, import_react.useState)(false);
@@ -2738,7 +2772,9 @@ function RichTextEditor({
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
             "button",
             {
+              ref: statsButtonRef,
               type: "button",
+              "aria-expanded": showStats,
               onClick: () => setShowStats(!showStats),
               className: "text-[10px] text-indigo-600 hover:text-indigo-800 font-bold transition-colors cursor-pointer flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-indigo-50 border border-transparent hover:border-indigo-100",
               children: [
@@ -2750,47 +2786,60 @@ function RichTextEditor({
               ]
             }
           ),
-          showStats && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "absolute right-4 bottom-full mb-1 z-50 bg-white border border-gray-200 rounded-xl shadow-2xl p-4 w-64 select-none animate-fadeIn", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center justify-between border-b border-gray-100 pb-2 mb-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-xs font-bold text-gray-800", children: "Document Statistics" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => setShowStats(false),
-                  className: "text-gray-400 hover:text-gray-600 text-xs font-bold",
-                  children: "\u2715"
-                }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex flex-col gap-2.5 text-xs text-slate-700", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Words" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-extrabold text-indigo-600", children: stats.words })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (no spaces)" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsNoSpaces })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (with spaces)" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsWithSpaces })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Paragraphs" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.paragraphs })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-px bg-gray-100 my-1" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Est. Reading Time" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]", children: [
-                  "~ ",
-                  stats.readingTime,
-                  " min"
-                ] })
-              ] })
-            ] })
-          ] })
+          showStats && mounted && (0, import_react_dom.createPortal)(
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              "div",
+              {
+                ref: statsPopupRef,
+                role: "dialog",
+                "aria-label": "Document Statistics",
+                style: { position: "fixed", top: statsPosition?.top ?? 0, left: statsPosition?.left ?? 0, zIndex: 2147482600, visibility: statsPosition ? "visible" : "hidden" },
+                className: "bg-white border border-gray-200 rounded-xl shadow-2xl p-4 w-64 select-none animate-fadeIn",
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center justify-between border-b border-gray-100 pb-2 mb-3", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-xs font-bold text-gray-800", children: "Document Statistics" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => setShowStats(false),
+                        className: "text-gray-400 hover:text-gray-600 text-xs font-bold",
+                        children: "\u2715"
+                      }
+                    )
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex flex-col gap-2.5 text-xs text-slate-700", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Words" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-extrabold text-indigo-600", children: stats.words })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (no spaces)" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsNoSpaces })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (with spaces)" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsWithSpaces })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Paragraphs" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.paragraphs })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-px bg-gray-100 my-1" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Est. Reading Time" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]", children: [
+                        "~ ",
+                        stats.readingTime,
+                        " min"
+                      ] })
+                    ] })
+                  ] })
+                ]
+              }
+            ),
+            document.body
+          )
         ] }),
         showDrawModal && mounted && (0, import_react_dom.createPortal)(
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(

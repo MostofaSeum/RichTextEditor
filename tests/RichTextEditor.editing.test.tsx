@@ -48,6 +48,17 @@ describe('RichTextEditor: rendering and typing', () => {
         expect(screen.getByText('Characters (with spaces)').nextElementSibling).toHaveTextContent('13');
     });
 
+    it('draws the statistics popup on the page body, fixed, and closes it with Escape', async () => {
+        const user = userEvent.setup();
+        renderEditor('<p>one</p>');
+        await user.click(screen.getByRole('button', { name: /Detail Statistics/ }));
+        const popup = screen.getByRole('dialog', { name: 'Document Statistics' });
+        expect(popup.parentElement).toBe(document.body);
+        expect(popup.style.position).toBe('fixed');
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog', { name: 'Document Statistics' })).not.toBeInTheDocument();
+    });
+
     it('counts words in the initial value before any typing', () => {
         renderEditor('<p>alpha beta gamma delta</p>');
         expect(screen.getByRole('button', { name: 'Detail Statistics (4 words)' })).toBeInTheDocument();

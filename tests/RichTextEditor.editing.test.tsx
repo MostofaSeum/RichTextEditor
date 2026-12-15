@@ -48,6 +48,46 @@ describe('RichTextEditor: rendering and typing', () => {
         expect(screen.getByText('Characters (with spaces)').nextElementSibling).toHaveTextContent('13');
     });
 
+    it('counts words in the initial value before any typing', () => {
+        renderEditor('<p>alpha beta gamma delta</p>');
+        expect(screen.getByRole('button', { name: 'Detail Statistics (4 words)' })).toBeInTheDocument();
+    });
+
+    it('uses the singular "word" for a single word', () => {
+        renderEditor('<p>solo</p>');
+        expect(screen.getByRole('button', { name: 'Detail Statistics (1 word)' })).toBeInTheDocument();
+    });
+
+    it('refreshes character counts in the open panel while typing inside a word', async () => {
+        const user = userEvent.setup();
+        const { editor } = renderEditor();
+
+        await user.click(editor);
+        await user.keyboard('ab');
+        await user.click(screen.getByRole('button', { name: /Detail Statistics/ }));
+        expect(screen.getByText('Characters (no spaces)').nextElementSibling).toHaveTextContent('2');
+
+        await user.click(editor);
+        await user.keyboard('c');
+        expect(screen.getByText('Characters (no spaces)').nextElementSibling).toHaveTextContent('3');
+    });
+
+    it('updates the word count when the parent passes a new value', () => {
+        function Parent() {
+            const [value, setValue] = useState('<p>one</p>');
+            return (
+                <>
+                    <button onClick={() => setValue('<p>now there are four</p>')}>swap</button>
+                    <RichTextEditor value={value} onChange={setValue} />
+                </>
+            );
+        }
+        render(<Parent />);
+        expect(screen.getByRole('button', { name: 'Detail Statistics (1 word)' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'swap' }));
+        expect(screen.getByRole('button', { name: 'Detail Statistics (4 words)' })).toBeInTheDocument();
+    });
+
     it('replaces its content when the parent passes a new value', () => {
         function Parent() {
             const [value, setValue] = useState('<p>first</p>');

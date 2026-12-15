@@ -940,6 +940,21 @@ function isEmptyEditableBlock(node) {
   if ((el.textContent ?? "").trim().length > 0) return false;
   return !el.querySelector("img, svg, table, hr, iframe, video, canvas");
 }
+var EMPTY_STATS = { words: 0, charsWithSpaces: 0, charsNoSpaces: 0, paragraphs: 0, readingTime: 0 };
+function computeStats(el) {
+  if (!el) return EMPTY_STATS;
+  const text = (el.innerText ?? el.textContent ?? "").replace(/\u00a0/g, " ");
+  const trimmed = text.trim();
+  if (!trimmed) return EMPTY_STATS;
+  const words = trimmed.split(/\s+/).length;
+  return {
+    words,
+    charsWithSpaces: trimmed.length,
+    charsNoSpaces: trimmed.replace(/\s/g, "").length,
+    paragraphs: trimmed.split(/\n+/).filter((p) => p.trim().length > 0).length,
+    readingTime: Math.ceil(words / 200)
+  };
+}
 function RichTextEditor({
   value,
   onChange,
@@ -961,7 +976,7 @@ function RichTextEditor({
   const [currentFont, setCurrentFont] = (0, import_react.useState)("Default");
   const [currentSize, setCurrentSize] = (0, import_react.useState)("14");
   const [currentHeading, setCurrentHeading] = (0, import_react.useState)("Paragraph");
-  const [wordCount, setWordCount] = (0, import_react.useState)(0);
+  const [stats, setStats] = (0, import_react.useState)(EMPTY_STATS);
   const [isFullscreen, setIsFullscreen] = (0, import_react.useState)(false);
   const [isInTable, setIsInTable] = (0, import_react.useState)(false);
   const [showSearch, setShowSearch] = (0, import_react.useState)(false);
@@ -1102,8 +1117,7 @@ function RichTextEditor({
     latestHtml.current = html;
     skipSync.current = true;
     onChange(html);
-    const text = editorRef.current.innerText ?? "";
-    setWordCount(text.trim() ? text.trim().split(/\s+/).length : 0);
+    setStats(computeStats(editorRef.current));
     setHasUnsavedChange(true);
   }, [onChange]);
   (0, import_react.useEffect)(() => {
@@ -1222,6 +1236,7 @@ function RichTextEditor({
         editorRef.current.innerHTML = value ?? "";
       }
       latestHtml.current = value ?? "";
+      setStats(computeStats(editorRef.current));
     }
     skipSync.current = false;
   }, [value]);
@@ -1249,16 +1264,6 @@ function RichTextEditor({
     const hrHtml = `<hr style="border:none;border-top:${size} ${style} ${color};margin:1.5rem 0;" /><p><br/></p>`;
     document.execCommand("insertHTML", false, hrHtml);
     handleInput();
-  };
-  const getStats = () => {
-    if (!editorRef.current) return { words: 0, charsWithSpaces: 0, charsNoSpaces: 0, paragraphs: 0, readingTime: 0 };
-    const text = editorRef.current.innerText ?? "";
-    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-    const charsWithSpaces = text.length;
-    const charsNoSpaces = text.replace(/\s/g, "").length;
-    const paragraphs = text.split(/\n+/).filter((p) => p.trim().length > 0).length;
-    const readingTime = Math.ceil(words / 200);
-    return { words, charsWithSpaces, charsNoSpaces, paragraphs, readingTime };
   };
   const exec = (0, import_react.useCallback)((cmd, val = "") => {
     if (savedRange.current) {
@@ -2033,6 +2038,7 @@ function RichTextEditor({
       if (editor.innerHTML !== html) {
         editor.innerHTML = html;
       }
+      setStats(computeStats(editor));
     }
     skipSync.current = false;
   }, [isFullscreen]);
@@ -2736,15 +2742,17 @@ function RichTextEditor({
               onClick: () => setShowStats(!showStats),
               className: "text-[10px] text-indigo-600 hover:text-indigo-800 font-bold transition-colors cursor-pointer flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-indigo-50 border border-transparent hover:border-indigo-100",
               children: [
-                "\u{1F4CA} Detail Statistics (",
-                wordCount,
-                " words)"
+                "Detail Statistics (",
+                stats.words,
+                " ",
+                stats.words === 1 ? "word" : "words",
+                ")"
               ]
             }
           ),
           showStats && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "absolute right-4 bottom-full mb-1 z-50 bg-white border border-gray-200 rounded-xl shadow-2xl p-4 w-64 select-none animate-fadeIn", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center justify-between border-b border-gray-100 pb-2 mb-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-xs font-bold text-gray-800 flex items-center gap-1.5", children: "\u{1F4CA} Document Statistics" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-xs font-bold text-gray-800", children: "Document Statistics" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                 "button",
                 {
@@ -2755,36 +2763,33 @@ function RichTextEditor({
                 }
               )
             ] }),
-            (() => {
-              const stats = getStats();
-              return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex flex-col gap-2.5 text-xs text-slate-700", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Words" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-extrabold text-indigo-600", children: stats.words })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (no spaces)" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsNoSpaces })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (with spaces)" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsWithSpaces })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Paragraphs" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.paragraphs })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-px bg-gray-100 my-1" }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Est. Reading Time" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]", children: [
-                    "~ ",
-                    stats.readingTime,
-                    " min"
-                  ] })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex flex-col gap-2.5 text-xs text-slate-700", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Words" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-extrabold text-indigo-600", children: stats.words })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (no spaces)" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsNoSpaces })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Characters (with spaces)" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.charsWithSpaces })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Paragraphs" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-bold", children: stats.paragraphs })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-px bg-gray-100 my-1" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex justify-between items-center", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-gray-500 font-medium", children: "Est. Reading Time" }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]", children: [
+                  "~ ",
+                  stats.readingTime,
+                  " min"
                 ] })
-              ] });
-            })()
+              ] })
+            ] })
           ] })
         ] }),
         showDrawModal && mounted && (0, import_react_dom.createPortal)(

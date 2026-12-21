@@ -80,7 +80,8 @@ Then restart your dev server (and clear the Next.js cache with `rm -rf .next` if
 Every release is tagged. Pin a version by adding `#<tag>`:
 
 ```bash
-npm install github:MostofaSeum/RichTextEditor#v1.2.0   # latest: Preview tab
+npm install github:MostofaSeum/RichTextEditor#v1.3.0   # latest: compact toolbar for phones
+npm install github:MostofaSeum/RichTextEditor#v1.2.0   # Preview tab
 npm install github:MostofaSeum/RichTextEditor#v1.1.0   # single Code tab, preview below the editor
 npm install github:MostofaSeum/RichTextEditor#v1.0.0   # separate HTML / CSS / JS tabs
 ```
@@ -89,6 +90,12 @@ Check which version you have:
 ```bash
 npm ls @storio/rich-text-editor
 ```
+
+### Upgrading from v1.2.0 to v1.3.0
+**No code changes are required.** The editor looks and works as before unless you opt in.
+
+- New `toolbar="compact"` prop on `<RichTextEditor />` and `<CodePenEditor />`, for phone screens: one row of the main tools (heading, bold, italic, underline, lists, link, image, undo, redo) that scrolls sideways, and a **More** button for the rest. Copy, cut, select all, fullscreen, WordArt and translate are left out, since a phone has its own or cannot use them well. The toolbar stays in view while the page scrolls.
+- Image resize handles now use pointer events, so they can be dragged with a finger or pen as well as a mouse.
 
 ### Upgrading from v1.1.0 to v1.2.0
 `<CodePenEditor />` now has three tabs: **Visual Editor**, **Code** and **Preview**. The live preview no longer appears below the editor. Open the **Preview** tab to see the rendered result in the editor's place.
@@ -352,6 +359,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `onUploadImage` | `(file: File) => Promise<string> \| string` | `undefined` | Custom cloud uploader hook (S3, Cloudinary) |
 | `onInsertImageClick` | `(callback: (url: string) => void) => void` | `undefined` | Custom modal picker override |
 | `onInsertFileClick` | `(callback: (url: string, name?: string) => void) => void` | `undefined` | Custom attachment hook |
+| `toolbar` | `'full' \| 'compact'` | `'full'` | `compact` for phones: main tools in one scrolling row, the rest behind **More**; stays in view while scrolling |
 
 ### `<CodePenEditor />`
 | Prop | Type | Default | Description |
@@ -361,6 +369,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `onChange` | `(output: CodeOutput) => void` | `undefined` | Emits `{ code, html, css, js, combinedHtml }` (`html`/`css`/`js` are extracted from `code`) |
 | `minHeight` | `number` | `350` | Minimum height in pixels |
 | `showPreview` | `boolean` | `true` | Show/hide the Preview tab (live sandboxed iframe) |
+| `toolbar` | `'full' \| 'compact'` | `'full'` | Toolbar layout of the Visual Editor tab; see `<RichTextEditor />` |
 | `onUploadImage` | `(file: File) => Promise<string> \| string` | `undefined` | Custom cloud uploader hook |
 
 ### `<RichTextRenderer />`

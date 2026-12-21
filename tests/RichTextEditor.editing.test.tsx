@@ -185,8 +185,9 @@ describe('RichTextEditor: heading dropdown', () => {
         const { editor } = renderEditor('<h1>Title</h1>');
         placeCaretIn(editor.querySelector('h1')!);
 
+        // The menu names the block the caret is in.
+        fireEvent.mouseDown(screen.getByRole('button', { name: 'Heading 1' }));
         fireEvent.mouseDown(screen.getByRole('button', { name: 'Paragraph' }));
-        fireEvent.mouseDown(screen.getAllByRole('button', { name: 'Paragraph' }).at(-1)!);
 
         expect(editor.innerHTML).toBe('<p>Title</p>');
     });

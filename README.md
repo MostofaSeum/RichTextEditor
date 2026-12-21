@@ -80,7 +80,7 @@ Then restart your dev server (and clear the Next.js cache with `rm -rf .next` if
 Every release is tagged. Pin a version by adding `#<tag>`:
 
 ```bash
-npm install github:MostofaSeum/RichTextEditor#v1.3.0   # latest: compact toolbar for phones
+npm install github:MostofaSeum/RichTextEditor#v1.3.1   # latest: toolbar shows the formats at the cursor
 npm install github:MostofaSeum/RichTextEditor#v1.2.0   # Preview tab
 npm install github:MostofaSeum/RichTextEditor#v1.1.0   # single Code tab, preview below the editor
 npm install github:MostofaSeum/RichTextEditor#v1.0.0   # separate HTML / CSS / JS tabs
@@ -90,6 +90,9 @@ Check which version you have:
 ```bash
 npm ls @storio/rich-text-editor
 ```
+
+### Upgrading from v1.3.0 to v1.3.1
+**No code changes are required.** The toolbar now shows what is on at the cursor: Bold, Italic, Underline, Strikethrough, Superscript, Subscript and the two list buttons light up when the selected text has that format, and the heading menu names the block the cursor is in (Paragraph, Heading 1 and so on) instead of always saying Paragraph. Toggle buttons also say `aria-pressed` for screen readers.
 
 ### Upgrading from v1.2.0 to v1.3.0
 **No code changes are required.** The editor looks and works as before unless you opt in.

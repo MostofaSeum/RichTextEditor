@@ -55,6 +55,7 @@ var DropdownContext = React.createContext(null);
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 var FONTS = ["Default", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana", "Trebuchet MS"];
 var SIZES = ["8", "10", "11", "12", "14", "16", "18", "20", "24", "28", "32", "36", "48", "72"];
+var TRACKED_FORMATS = ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript", "insertUnorderedList", "insertOrderedList"];
 var HEADINGS = [
   { label: "Paragraph", tag: "p" },
   { label: "Heading 1", tag: "h1" },
@@ -106,18 +107,19 @@ function ToolBtn({
   title,
   children,
   className = "",
-  active = false
+  active
 }) {
   return /* @__PURE__ */ jsx(
     "button",
     {
       type: "button",
       title,
+      "aria-pressed": active === void 0 ? void 0 : active,
       onMouseDown: (e) => {
         e.preventDefault();
         onClick();
       },
-      className: `p-1.5 rounded transition-colors h-7 w-7 flex items-center justify-center text-slate-700 ${active ? "bg-indigo-50 text-indigo-700 border border-indigo-100" : "hover:bg-gray-100"} ${className}`,
+      className: `p-1.5 rounded transition-colors h-7 w-7 flex items-center justify-center ${active ? "bg-indigo-50 text-indigo-700 border border-indigo-100" : "text-slate-700 hover:bg-gray-100"} ${className}`,
       children
     }
   );
@@ -1162,6 +1164,30 @@ function RichTextEditor({
       window.removeEventListener("resize", update);
     };
   }, [selectedImg, updateResizerRect]);
+  const [activeFormats, setActiveFormats] = useState({});
+  const refreshActiveFormats = useCallback(() => {
+    const sel = window.getSelection();
+    const editor = editorRef.current;
+    if (!sel || sel.rangeCount === 0 || !editor || !editor.contains(sel.anchorNode)) return;
+    const next = {};
+    for (const cmd of TRACKED_FORMATS) {
+      try {
+        next[cmd] = document.queryCommandState(cmd);
+      } catch {
+        next[cmd] = false;
+      }
+    }
+    setActiveFormats((prev) => TRACKED_FORMATS.every((cmd) => Boolean(prev[cmd]) === Boolean(next[cmd])) ? prev : next);
+    let label = "Paragraph";
+    for (let node = sel.anchorNode; node && node !== editor; node = node.parentNode) {
+      const heading = node.nodeType === 1 && HEADINGS.find((h) => h.tag === node.tagName.toLowerCase());
+      if (heading) {
+        label = heading.label;
+        break;
+      }
+    }
+    setCurrentHeading(label);
+  }, []);
   const handleInput = useCallback(() => {
     if (!editorRef.current) return;
     const html = editorRef.current.innerHTML;
@@ -1170,7 +1196,8 @@ function RichTextEditor({
     onChange(html);
     setStats(computeStats(editorRef.current));
     setHasUnsavedChange(true);
-  }, [onChange]);
+    refreshActiveFormats();
+  }, [onChange, refreshActiveFormats]);
   useEffect(() => {
     const checkSelection = () => {
       const sel = window.getSelection();
@@ -1191,10 +1218,11 @@ function RichTextEditor({
         node = node ? node.parentNode : null;
       }
       setIsInTable(found);
+      refreshActiveFormats();
     };
     document.addEventListener("selectionchange", checkSelection);
     return () => document.removeEventListener("selectionchange", checkSelection);
-  }, []);
+  }, [refreshActiveFormats]);
   const handleInputRef = useRef(handleInput);
   handleInputRef.current = handleInput;
   useEffect(() => {
@@ -2133,13 +2161,13 @@ function RichTextEditor({
   };
   const headingDropdown = /* @__PURE__ */ jsx(ToolDropdown, { label: currentHeading, minW: 170, children: HEADINGS.map((h) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyHeading(h.tag, h.label), children: /* @__PURE__ */ jsx("span", { className: h.tag === "h1" ? "text-2xl font-bold" : h.tag === "h2" ? "text-xl font-bold" : h.tag === "h3" ? "text-lg font-semibold" : h.tag === "h4" ? "text-base font-semibold" : h.tag === "h5" ? "text-sm font-semibold" : h.tag === "h6" ? "text-xs font-semibold" : "text-sm", children: h.label }) }, h.tag)) });
   const boldItalicUnderline = /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("bold"), title: "Bold", children: /* @__PURE__ */ jsx(Bold, { className: "w-3.5 h-3.5" }) }),
-    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("italic"), title: "Italic", children: /* @__PURE__ */ jsx(Italic, { className: "w-3.5 h-3.5" }) }),
-    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("underline"), title: "Underline", children: /* @__PURE__ */ jsx(Underline, { className: "w-3.5 h-3.5" }) })
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("bold"), title: "Bold", active: Boolean(activeFormats.bold), children: /* @__PURE__ */ jsx(Bold, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("italic"), title: "Italic", active: Boolean(activeFormats.italic), children: /* @__PURE__ */ jsx(Italic, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("underline"), title: "Underline", active: Boolean(activeFormats.underline), children: /* @__PURE__ */ jsx(Underline, { className: "w-3.5 h-3.5" }) })
   ] });
   const listButtons = /* @__PURE__ */ jsxs(Fragment, { children: [
-    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ul"), title: "Bullet List", children: /* @__PURE__ */ jsx(List, { className: "w-3.5 h-3.5" }) }),
-    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ol"), title: "Numbered List", children: /* @__PURE__ */ jsx(ListOrdered, { className: "w-3.5 h-3.5" }) })
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ul"), title: "Bullet List", active: Boolean(activeFormats.insertUnorderedList), children: /* @__PURE__ */ jsx(List, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ol"), title: "Numbered List", active: Boolean(activeFormats.insertOrderedList), children: /* @__PURE__ */ jsx(ListOrdered, { className: "w-3.5 h-3.5" }) })
   ] });
   const linkImageButtons = /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsx(ToolBtn, { onClick: insertLink, title: "Insert Link", children: /* @__PURE__ */ jsx(LinkIcon, { className: "w-3.5 h-3.5" }) }),
@@ -2225,9 +2253,9 @@ function RichTextEditor({
             /* @__PURE__ */ jsx(ToolDropdown, { label: `${currentSize}px`, minW: 80, children: SIZES.map((s) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applySize(s), children: /* @__PURE__ */ jsx("span", { style: { fontSize: `${Math.min(parseInt(s), 24)}px` }, children: s }) }, s)) }),
             /* @__PURE__ */ jsx(Divider, {}),
             !compact && boldItalicUnderline,
-            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("strikeThrough"), title: "Strikethrough", children: /* @__PURE__ */ jsx(Strikethrough, { className: "w-3.5 h-3.5" }) }),
-            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("superscript"), title: "Superscript", children: /* @__PURE__ */ jsx(Superscript, { className: "w-3.5 h-3.5" }) }),
-            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("subscript"), title: "Subscript", children: /* @__PURE__ */ jsx(Subscript, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("strikeThrough"), title: "Strikethrough", active: Boolean(activeFormats.strikeThrough), children: /* @__PURE__ */ jsx(Strikethrough, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("superscript"), title: "Superscript", active: Boolean(activeFormats.superscript), children: /* @__PURE__ */ jsx(Superscript, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("subscript"), title: "Subscript", active: Boolean(activeFormats.subscript), children: /* @__PURE__ */ jsx(Subscript, { className: "w-3.5 h-3.5" }) }),
             /* @__PURE__ */ jsx(Divider, {}),
             /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsx(Type, { className: "w-3.5 h-3.5" }), minW: 140, children: [
               /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("uppercase"), children: "UPPERCASE" }),

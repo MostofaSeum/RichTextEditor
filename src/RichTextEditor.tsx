@@ -60,6 +60,10 @@ export interface RichTextEditorProps {
 
 const FONTS = ['Default', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Trebuchet MS'];
 const SIZES = ['8', '10', '11', '12', '14', '16', '18', '20', '24', '28', '32', '36', '48', '72'];
+/** Formats the toolbar shows as on or off for the text at the cursor, by execCommand name. */
+const TRACKED_FORMATS = ['bold', 'italic', 'underline', 'strikeThrough', 'superscript', 'subscript', 'insertUnorderedList', 'insertOrderedList'] as const;
+type TrackedFormat = typeof TRACKED_FORMATS[number];
+
 const HEADINGS = [
     { label: 'Paragraph', tag: 'p' },
     { label: 'Heading 1', tag: 'h1' },
@@ -108,14 +112,16 @@ function ToolbarShell({ compact, children }: { compact: boolean; children: React
 }
 
 function ToolBtn({
-    onClick, title, children, className = '', active = false
+    onClick, title, children, className = '', active
 }: { onClick: () => void; title: string; children: React.ReactNode; className?: string; active?: boolean }) {
     return (
         <button
             type="button"
             title={title}
+            // Only toggle buttons (those given `active`) say whether they are on.
+            aria-pressed={active === undefined ? undefined : active}
             onMouseDown={e => { e.preventDefault(); onClick(); }}
-            className={`p-1.5 rounded transition-colors h-7 w-7 flex items-center justify-center text-slate-700 ${active ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'hover:bg-gray-100'
+            className={`p-1.5 rounded transition-colors h-7 w-7 flex items-center justify-center ${active ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'text-slate-700 hover:bg-gray-100'
                 } ${className}`}
         >
             {children}
@@ -1240,6 +1246,26 @@ export function RichTextEditor({
         };
     }, [selectedImg, updateResizerRect]);
 
+    // Which formats are on at the cursor, so their toolbar buttons show as on.
+    const [activeFormats, setActiveFormats] = useState<Partial<Record<TrackedFormat, boolean>>>({});
+    /** Reads the formats and the block type (Paragraph, Heading 1, ...) at the cursor in the editor. */
+    const refreshActiveFormats = useCallback(() => {
+        const sel = window.getSelection();
+        const editor = editorRef.current;
+        if (!sel || sel.rangeCount === 0 || !editor || !editor.contains(sel.anchorNode)) return;
+        const next: Partial<Record<TrackedFormat, boolean>> = {};
+        for (const cmd of TRACKED_FORMATS) {
+            try { next[cmd] = document.queryCommandState(cmd); } catch { next[cmd] = false; }
+        }
+        setActiveFormats(prev => (TRACKED_FORMATS.every(cmd => Boolean(prev[cmd]) === Boolean(next[cmd])) ? prev : next));
+        let label = 'Paragraph';
+        for (let node: Node | null = sel.anchorNode; node && node !== editor; node = node.parentNode) {
+            const heading = node.nodeType === 1 && HEADINGS.find(h => h.tag === (node as Element).tagName.toLowerCase());
+            if (heading) { label = heading.label; break; }
+        }
+        setCurrentHeading(label);
+    }, []);
+
     const handleInput = useCallback(() => {
         if (!editorRef.current) return;
         const html = editorRef.current.innerHTML;
@@ -1248,7 +1274,8 @@ export function RichTextEditor({
         onChange(html);
         setStats(computeStats(editorRef.current));
         setHasUnsavedChange(true);
-    }, [onChange]);
+        refreshActiveFormats();
+    }, [onChange, refreshActiveFormats]);
 
     useEffect(() => {
         const checkSelection = () => {
@@ -1270,11 +1297,12 @@ export function RichTextEditor({
                 node = node ? node.parentNode : null;
             }
             setIsInTable(found);
+            refreshActiveFormats();
         };
 
         document.addEventListener('selectionchange', checkSelection);
         return () => document.removeEventListener('selectionchange', checkSelection);
-    }, []);
+    }, [refreshActiveFormats]);
 
     // The recognizer is created once. It reads the latest handleInput through a
     // ref: re-creating it whenever onChange changed identity (every parent
@@ -2437,15 +2465,15 @@ export function RichTextEditor({
     );
     const boldItalicUnderline = (
         <>
-            <ToolBtn onClick={() => exec('bold')} title="Bold"><Bold className="w-3.5 h-3.5" /></ToolBtn>
-            <ToolBtn onClick={() => exec('italic')} title="Italic"><Italic className="w-3.5 h-3.5" /></ToolBtn>
-            <ToolBtn onClick={() => exec('underline')} title="Underline"><Underline className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('bold')} title="Bold" active={Boolean(activeFormats.bold)}><Bold className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('italic')} title="Italic" active={Boolean(activeFormats.italic)}><Italic className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('underline')} title="Underline" active={Boolean(activeFormats.underline)}><Underline className="w-3.5 h-3.5" /></ToolBtn>
         </>
     );
     const listButtons = (
         <>
-            <ToolBtn onClick={() => toggleList('ul')} title="Bullet List"><List className="w-3.5 h-3.5" /></ToolBtn>
-            <ToolBtn onClick={() => toggleList('ol')} title="Numbered List"><ListOrdered className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => toggleList('ul')} title="Bullet List" active={Boolean(activeFormats.insertUnorderedList)}><List className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => toggleList('ol')} title="Numbered List" active={Boolean(activeFormats.insertOrderedList)}><ListOrdered className="w-3.5 h-3.5" /></ToolBtn>
         </>
     );
     const linkImageButtons = (
@@ -2553,9 +2581,9 @@ export function RichTextEditor({
                 <Divider />
 
                 {!compact && boldItalicUnderline}
-                <ToolBtn onClick={() => exec('strikeThrough')} title="Strikethrough"><Strikethrough className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('superscript')} title="Superscript"><Superscript className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('subscript')} title="Subscript"><Subscript className="w-3.5 h-3.5" /></ToolBtn>
+                <ToolBtn onClick={() => exec('strikeThrough')} title="Strikethrough" active={Boolean(activeFormats.strikeThrough)}><Strikethrough className="w-3.5 h-3.5" /></ToolBtn>
+                <ToolBtn onClick={() => exec('superscript')} title="Superscript" active={Boolean(activeFormats.superscript)}><Superscript className="w-3.5 h-3.5" /></ToolBtn>
+                <ToolBtn onClick={() => exec('subscript')} title="Subscript" active={Boolean(activeFormats.subscript)}><Subscript className="w-3.5 h-3.5" /></ToolBtn>
 
                 <Divider />
 

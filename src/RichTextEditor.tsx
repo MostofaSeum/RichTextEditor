@@ -10,7 +10,7 @@ import {
     Scissors, Undo, Redo, ChevronDown, Minus, Superscript, Subscript,
     Code, Quote, Palette, Highlighter, Outdent, Indent, Table, Plus,
     Copy, Eraser, Type, Languages, Maximize, Minimize, ArrowUpDown, MousePointer2,
-    Grid, Search, Mic, Smile, FileText, Brush, Shapes, FileUp, Upload, X
+    Grid, Search, Mic, Smile, FileText, Brush, Shapes, FileUp, Upload, X, Ellipsis
 } from 'lucide-react';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -46,6 +46,14 @@ export interface RichTextEditorProps {
      * Callback args: (url: string, fileName?: string)
      */
     onInsertFileClick?: (callback: (url: string, name?: string) => void) => void;
+    /**
+     * Toolbar layout. `full` (the default) shows every tool in wrapping rows.
+     * `compact` is for phones: one row of the main tools that scrolls sideways, and a
+     * More button that shows the rest. Tools a phone already has or cannot use well
+     * (copy, cut, select all, fullscreen, WordArt, translate) are left out, and the
+     * toolbar stays in view while the page scrolls.
+     */
+    toolbar?: 'full' | 'compact';
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -84,6 +92,19 @@ const WORDART_PRESETS = [
 
 function Divider() {
     return <div className="w-px h-5 bg-gray-200 mx-0.5 shrink-0" />;
+}
+
+/**
+ * Holds the compact toolbar: its main row and, when open, the More tools, so both stay in
+ * view while the page scrolls. The full toolbar gets no wrapper, so its markup is unchanged.
+ */
+function ToolbarShell({ compact, children }: { compact: boolean; children: React.ReactNode }) {
+    if (!compact) return <>{children}</>;
+    return (
+        <div className="sticky top-0 z-30 bg-gray-50 border-b border-gray-200" data-rte-toolbar="compact">
+            {children}
+        </div>
+    );
 }
 
 function ToolBtn({
@@ -996,6 +1017,7 @@ export function RichTextEditor({
     onUploadImage,
     onInsertImageClick,
     onInsertFileClick: _onInsertFileClick,
+    toolbar = 'full',
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
     const skipSync = useRef(false);
@@ -1017,6 +1039,9 @@ export function RichTextEditor({
 
     const [isInTable, setIsInTable] = useState(false);
     const [showSearch, setShowSearch] = useState(false);
+    const compact = toolbar === 'compact';
+    // Compact toolbar only: whether the tools behind the More button are shown.
+    const [moreTools, setMoreTools] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [replaceQuery, setReplaceQuery] = useState('');
     const [showStats, setShowStats] = useState(false);
@@ -1090,7 +1115,7 @@ export function RichTextEditor({
         });
     }, [selectedImg]);
 
-    const handleResizeMouseDown = (e: React.MouseEvent, handle: string) => {
+    const handleResizeMouseDown = (e: React.PointerEvent, handle: string) => {
         e.preventDefault();
         e.stopPropagation();
         if (!selectedImg) return;
@@ -1100,7 +1125,7 @@ export function RichTextEditor({
         const startHeight = selectedImg.clientHeight || selectedImg.offsetHeight;
         const ratio = startWidth / startHeight;
 
-        const handleMouseMove = (moveEvent: MouseEvent) => {
+        const handleMouseMove = (moveEvent: PointerEvent) => {
             const dX = moveEvent.clientX - startX;
 
             let newWidth = startWidth;
@@ -1121,13 +1146,16 @@ export function RichTextEditor({
         };
 
         const handleMouseUp = () => {
-            document.removeEventListener('mousemove', handleMouseMove);
-            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('pointermove', handleMouseMove);
+            document.removeEventListener('pointerup', handleMouseUp);
+            document.removeEventListener('pointercancel', handleMouseUp);
             handleInput();
         };
 
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
+        // Pointer events, not mouse events, so a finger or pen can drag the handles too.
+        document.addEventListener('pointermove', handleMouseMove);
+        document.addEventListener('pointerup', handleMouseUp);
+        document.addEventListener('pointercancel', handleMouseUp);
     };
 
     const applyImageAlignment = (align: 'left' | 'center' | 'right' | 'full' | 'reset') => {
@@ -2389,9 +2417,54 @@ export function RichTextEditor({
         overflow: 'hidden',
     };
 
+    const headingDropdown = (
+        <ToolDropdown label={currentHeading} minW={170}>
+            {HEADINGS.map(h => (
+                <DropItem key={h.tag} onClick={() => applyHeading(h.tag, h.label)}>
+                    <span className={
+                        h.tag === 'h1' ? 'text-2xl font-bold' :
+                            h.tag === 'h2' ? 'text-xl font-bold' :
+                                h.tag === 'h3' ? 'text-lg font-semibold' :
+                                    h.tag === 'h4' ? 'text-base font-semibold' :
+                                        h.tag === 'h5' ? 'text-sm font-semibold' :
+                                            h.tag === 'h6' ? 'text-xs font-semibold' : 'text-sm'
+                    }>
+                        {h.label}
+                    </span>
+                </DropItem>
+            ))}
+        </ToolDropdown>
+    );
+    const boldItalicUnderline = (
+        <>
+            <ToolBtn onClick={() => exec('bold')} title="Bold"><Bold className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('italic')} title="Italic"><Italic className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('underline')} title="Underline"><Underline className="w-3.5 h-3.5" /></ToolBtn>
+        </>
+    );
+    const listButtons = (
+        <>
+            <ToolBtn onClick={() => toggleList('ul')} title="Bullet List"><List className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => toggleList('ol')} title="Numbered List"><ListOrdered className="w-3.5 h-3.5" /></ToolBtn>
+        </>
+    );
+    const linkImageButtons = (
+        <>
+            <ToolBtn onClick={insertLink} title="Insert Link"><LinkIcon className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={insertImage} title="Insert Image"><ImageIcon className="w-3.5 h-3.5" /></ToolBtn>
+        </>
+    );
+    const undoRedoButtons = (
+        <>
+            <ToolBtn onClick={() => exec('undo')} title="Undo"><Undo className="w-3.5 h-3.5" /></ToolBtn>
+            <ToolBtn onClick={() => exec('redo')} title="Redo"><Redo className="w-3.5 h-3.5" /></ToolBtn>
+        </>
+    );
+
     const editorContent = (
         <div
-            className={`border border-gray-200 rounded-2xl overflow-hidden shadow-sm bg-white flex flex-col ${className}`}
+            // overflow-clip, unlike overflow-hidden, keeps the compact toolbar sticky against the page's scroll area.
+            className={`border border-gray-200 rounded-2xl ${compact ? 'overflow-clip' : 'overflow-hidden'} shadow-sm bg-white flex flex-col ${className}`}
             style={isFullscreen ? fullscreenStyles : undefined}
         >
 
@@ -2420,24 +2493,43 @@ export function RichTextEditor({
                 </div>
             )}
 
-            <div className="bg-gray-50 border-b border-gray-200 p-1.5 flex flex-wrap gap-0.5 items-center">
+            <ToolbarShell compact={compact}>
+            {compact && (
+                // Phones: one sideways-scrolling row of the main tools, with More kept in view at the end.
+                // Buttons are at least 36px for fingers.
+                <div className="flex items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:h-9 [&_button]:min-w-9">
+                        {headingDropdown}
+                        <Divider />
+                        {boldItalicUnderline}
+                        <Divider />
+                        {listButtons}
+                        <Divider />
+                        {linkImageButtons}
+                        <Divider />
+                        {undoRedoButtons}
+                    </div>
+                    <button
+                        type="button"
+                        onMouseDown={e => e.preventDefault()}
+                        onClick={() => setMoreTools(v => !v)}
+                        aria-expanded={moreTools}
+                        title={moreTools ? 'Fewer tools' : 'More tools'}
+                        className={`mr-1.5 flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${moreTools ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-gray-200 bg-white text-slate-700'}`}
+                    >
+                        <Ellipsis className="w-4 h-4" />
+                        More
+                    </button>
+                </div>
+            )}
 
-                <ToolDropdown label={currentHeading} minW={170}>
-                    {HEADINGS.map(h => (
-                        <DropItem key={h.tag} onClick={() => applyHeading(h.tag, h.label)}>
-                            <span className={
-                                h.tag === 'h1' ? 'text-2xl font-bold' :
-                                    h.tag === 'h2' ? 'text-xl font-bold' :
-                                        h.tag === 'h3' ? 'text-lg font-semibold' :
-                                            h.tag === 'h4' ? 'text-base font-semibold' :
-                                                h.tag === 'h5' ? 'text-sm font-semibold' :
-                                                    h.tag === 'h6' ? 'text-xs font-semibold' : 'text-sm'
-                            }>
-                                {h.label}
-                            </span>
-                        </DropItem>
-                    ))}
-                </ToolDropdown>
+            {(!compact || moreTools) && (
+            <div className={compact
+                ? 'border-t border-gray-200 p-1.5 flex flex-wrap gap-1 items-center max-h-[45vh] overflow-y-auto [&_button]:h-9 [&_button]:min-w-9'
+                : 'bg-gray-50 border-b border-gray-200 p-1.5 flex flex-wrap gap-0.5 items-center'}>
+
+                {/* In compact mode the main row above already has these tools. */}
+                {!compact && headingDropdown}
 
                 <ToolDropdown
                     label={<span style={{ fontFamily: currentFont !== 'Default' ? currentFont : undefined }}>{currentFont}</span>}
@@ -2460,9 +2552,7 @@ export function RichTextEditor({
 
                 <Divider />
 
-                <ToolBtn onClick={() => exec('bold')} title="Bold"><Bold className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('italic')} title="Italic"><Italic className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('underline')} title="Underline"><Underline className="w-3.5 h-3.5" /></ToolBtn>
+                {!compact && boldItalicUnderline}
                 <ToolBtn onClick={() => exec('strikeThrough')} title="Strikethrough"><Strikethrough className="w-3.5 h-3.5" /></ToolBtn>
                 <ToolBtn onClick={() => exec('superscript')} title="Superscript"><Superscript className="w-3.5 h-3.5" /></ToolBtn>
                 <ToolBtn onClick={() => exec('subscript')} title="Subscript"><Subscript className="w-3.5 h-3.5" /></ToolBtn>
@@ -2475,28 +2565,30 @@ export function RichTextEditor({
                     <DropItem onClick={() => applyCase('capitalize')}>Capitalize Each Word</DropItem>
                 </ToolDropdown>
 
-                <ToolDropdown label={<span className="flex items-center gap-1 font-bold"><span className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent font-extrabold text-sm">A</span> WordArt</span>} minW={220}>
-                    <div className="px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100">
-                        Typography Presets
-                    </div>
-                    {WORDART_PRESETS.map(p => (
-                        <DropItem key={p.name} onClick={() => applyWordArt(p)}>
-                            <span
-                                className="text-sm font-extrabold"
-                                style={{
-                                    textShadow: p.shadow,
-                                    color: p.color,
-                                    background: p.name === 'Neon Blue' || p.name === 'Retro 3D Red' || p.name === 'Shadow Outline' ? '#1e293b' : 'transparent',
-                                    padding: '2px 6px',
-                                    borderRadius: '4px',
-                                    display: 'inline-block'
-                                }}
-                            >
-                                {p.name}
-                            </span>
-                        </DropItem>
-                    ))}
-                </ToolDropdown>
+                {!compact && (
+                    <ToolDropdown label={<span className="flex items-center gap-1 font-bold"><span className="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent font-extrabold text-sm">A</span> WordArt</span>} minW={220}>
+                        <div className="px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100">
+                            Typography Presets
+                        </div>
+                        {WORDART_PRESETS.map(p => (
+                            <DropItem key={p.name} onClick={() => applyWordArt(p)}>
+                                <span
+                                    className="text-sm font-extrabold"
+                                    style={{
+                                        textShadow: p.shadow,
+                                        color: p.color,
+                                        background: p.name === 'Neon Blue' || p.name === 'Retro 3D Red' || p.name === 'Shadow Outline' ? '#1e293b' : 'transparent',
+                                        padding: '2px 6px',
+                                        borderRadius: '4px',
+                                        display: 'inline-block'
+                                    }}
+                                >
+                                    {p.name}
+                                </span>
+                            </DropItem>
+                        ))}
+                    </ToolDropdown>
+                )}
 
                 <Divider />
 
@@ -2571,8 +2663,7 @@ export function RichTextEditor({
 
                 <Divider />
 
-                <ToolBtn onClick={() => toggleList('ul')} title="Bullet List"><List className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => toggleList('ol')} title="Numbered List"><ListOrdered className="w-3.5 h-3.5" /></ToolBtn>
+                {!compact && listButtons}
                 <ToolBtn onClick={() => exec('outdent')} title="Outdent"><Outdent className="w-3.5 h-3.5" /></ToolBtn>
                 <ToolBtn onClick={() => exec('indent')} title="Indent"><Indent className="w-3.5 h-3.5" /></ToolBtn>
 
@@ -2591,8 +2682,7 @@ export function RichTextEditor({
 
                 <Divider />
 
-                <ToolBtn onClick={insertLink} title="Insert Link"><LinkIcon className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={insertImage} title="Insert Image"><ImageIcon className="w-3.5 h-3.5" /></ToolBtn>
+                {!compact && linkImageButtons}
                 <ToolBtn onClick={() => setShowDrawModal(true)} title="Signature & Canvas Sketch Pad">
                     <Brush className="w-3.5 h-3.5 text-slate-700" />
                 </ToolBtn>
@@ -2832,29 +2922,40 @@ export function RichTextEditor({
 
                 <Divider />
 
-                <ToolBtn onClick={() => exec('copy')} title="Copy"><Copy className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('cut')} title="Cut"><Scissors className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('selectAll')} title="Select All"><MousePointer2 className="w-3.5 h-3.5" /></ToolBtn>
+                {/* Left out in compact mode: the phone has its own copy, cut and select all. */}
+                {!compact && (
+                    <>
+                        <ToolBtn onClick={() => exec('copy')} title="Copy"><Copy className="w-3.5 h-3.5" /></ToolBtn>
+                        <ToolBtn onClick={() => exec('cut')} title="Cut"><Scissors className="w-3.5 h-3.5" /></ToolBtn>
+                        <ToolBtn onClick={() => exec('selectAll')} title="Select All"><MousePointer2 className="w-3.5 h-3.5" /></ToolBtn>
+                    </>
+                )}
                 <ToolBtn onClick={() => exec('removeFormat')} title="Clear Formatting"><Eraser className="w-3.5 h-3.5" /></ToolBtn>
 
                 <Divider />
 
-                <ToolBtn onClick={() => exec('undo')} title="Undo"><Undo className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolBtn onClick={() => exec('redo')} title="Redo"><Redo className="w-3.5 h-3.5" /></ToolBtn>
-                <ToolDropdown label={<span className="flex items-center gap-1 text-[11px] font-semibold text-slate-700"><Languages className="w-3.5 h-3.5" /> Translate</span>} minW={145} align="right">
-                    <DropItem onClick={() => handleTranslate('en')}>English</DropItem>
-                    <DropItem onClick={() => handleTranslate('bn')}>Bengali (বাংলা)</DropItem>
-                    <DropItem onClick={() => handleTranslate('ar')}>Arabic (العربية)</DropItem>
-                    <DropItem onClick={() => handleTranslate('es')}>Spanish (Español)</DropItem>
-                    <DropItem onClick={() => handleTranslate('hi')}>Hindi (हिन्दी)</DropItem>
-                    <DropItem onClick={() => handleTranslate('fr')}>French (Français)</DropItem>
-                </ToolDropdown>
+                {!compact && (
+                    <>
+                        {undoRedoButtons}
+                        <ToolDropdown label={<span className="flex items-center gap-1 text-[11px] font-semibold text-slate-700"><Languages className="w-3.5 h-3.5" /> Translate</span>} minW={145} align="right">
+                            <DropItem onClick={() => handleTranslate('en')}>English</DropItem>
+                            <DropItem onClick={() => handleTranslate('bn')}>Bengali (বাংলা)</DropItem>
+                            <DropItem onClick={() => handleTranslate('ar')}>Arabic (العربية)</DropItem>
+                            <DropItem onClick={() => handleTranslate('es')}>Spanish (Español)</DropItem>
+                            <DropItem onClick={() => handleTranslate('hi')}>Hindi (हिन्दी)</DropItem>
+                            <DropItem onClick={() => handleTranslate('fr')}>French (Français)</DropItem>
+                        </ToolDropdown>
+                    </>
+                )}
                 <ToolBtn onClick={() => setShowSearch(!showSearch)} title="Search & Replace" active={showSearch}>
                     <Search className="w-3.5 h-3.5" />
                 </ToolBtn>
-                <ToolBtn onClick={toggleFullscreen} title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}>
-                    {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
-                </ToolBtn>
+                {/* A phone screen is already the whole editor. */}
+                {!compact && (
+                    <ToolBtn onClick={toggleFullscreen} title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}>
+                        {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                    </ToolBtn>
+                )}
 
                 <ToolBtn onClick={forceLtr} title="Left-to-Right">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2862,6 +2963,8 @@ export function RichTextEditor({
                     </svg>
                 </ToolBtn>
             </div>
+            )}
+            </ToolbarShell>
 
             {showSearch && (
                 <div className="bg-gray-50/90 backdrop-blur-xs border-b border-gray-200 px-4 py-2.5 flex flex-wrap gap-2 items-center justify-between text-xs transition-all duration-300">
@@ -2957,9 +3060,11 @@ export function RichTextEditor({
                                 return (
                                     <div
                                         key={handle}
-                                        onMouseDown={(e) => handleResizeMouseDown(e, handle)}
-                                        className="absolute w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-sm cursor-pointer pointer-events-auto hover:bg-indigo-600 hover:scale-125 transition-all shadow-md"
+                                        onPointerDown={(e) => handleResizeMouseDown(e, handle)}
+                                        // The compact (phone) toolbar also gets a larger invisible grab area for fingers.
+                                        className={`absolute w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-sm cursor-pointer pointer-events-auto hover:bg-indigo-600 hover:scale-125 transition-all shadow-md ${compact ? "after:absolute after:-inset-3 after:content-['']" : ''}`}
                                         style={{
+                                            touchAction: 'none',
                                             top: isTop ? '-6px' : 'auto',
                                             bottom: isTop ? 'auto' : '-6px',
                                             left: isLeft ? '-6px' : 'auto',

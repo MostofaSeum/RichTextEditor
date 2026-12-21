@@ -25,8 +25,16 @@ interface RichTextEditorProps {
      * Callback args: (url: string, fileName?: string)
      */
     onInsertFileClick?: (callback: (url: string, name?: string) => void) => void;
+    /**
+     * Toolbar layout. `full` (the default) shows every tool in wrapping rows.
+     * `compact` is for phones: one row of the main tools that scrolls sideways, and a
+     * More button that shows the rest. Tools a phone already has or cannot use well
+     * (copy, cut, select all, fullscreen, WordArt, translate) are left out, and the
+     * toolbar stays in view while the page scrolls.
+     */
+    toolbar?: 'full' | 'compact';
 }
-declare function RichTextEditor({ value, onChange, placeholder, minHeight, className, onUploadImage, onInsertImageClick, onInsertFileClick: _onInsertFileClick, }: RichTextEditorProps): React.JSX.Element;
+declare function RichTextEditor({ value, onChange, placeholder, minHeight, className, onUploadImage, onInsertImageClick, onInsertFileClick: _onInsertFileClick, toolbar, }: RichTextEditorProps): React.JSX.Element;
 
 interface CodeOutput {
     /** The full single-file source exactly as written (HTML with inline <style> and <script>). */
@@ -55,6 +63,8 @@ interface CodePenEditorProps {
     showPreview?: boolean;
     onUploadImage?: (file: File) => Promise<string> | string;
     onInsertImageClick?: (callback: (url: string) => void) => void;
+    /** Toolbar layout of the Visual Editor tab: `full` (default) or `compact` for phones. See RichTextEditor. */
+    toolbar?: 'full' | 'compact';
 }
 declare function CodePenEditor(props: CodePenEditorProps): React.JSX.Element;
 

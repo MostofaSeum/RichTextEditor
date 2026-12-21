@@ -47,7 +47,8 @@ import {
   Shapes,
   FileUp,
   Upload,
-  X
+  X,
+  Ellipsis
 } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 var DropdownContext = React.createContext(null);
@@ -95,6 +96,10 @@ var WORDART_PRESETS = [
 ];
 function Divider() {
   return /* @__PURE__ */ jsx("div", { className: "w-px h-5 bg-gray-200 mx-0.5 shrink-0" });
+}
+function ToolbarShell({ compact, children }) {
+  if (!compact) return /* @__PURE__ */ jsx(Fragment, { children });
+  return /* @__PURE__ */ jsx("div", { className: "sticky top-0 z-30 bg-gray-50 border-b border-gray-200", "data-rte-toolbar": "compact", children });
 }
 function ToolBtn({
   onClick,
@@ -970,7 +975,8 @@ function RichTextEditor({
   className = "",
   onUploadImage,
   onInsertImageClick,
-  onInsertFileClick: _onInsertFileClick
+  onInsertFileClick: _onInsertFileClick,
+  toolbar = "full"
 }) {
   const editorRef = useRef(null);
   const skipSync = useRef(false);
@@ -987,6 +993,8 @@ function RichTextEditor({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isInTable, setIsInTable] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const compact = toolbar === "compact";
+  const [moreTools, setMoreTools] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [replaceQuery, setReplaceQuery] = useState("");
   const [showStats, setShowStats] = useState(false);
@@ -1073,12 +1081,14 @@ function RichTextEditor({
       updateResizerRect();
     };
     const handleMouseUp = () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener("pointermove", handleMouseMove);
+      document.removeEventListener("pointerup", handleMouseUp);
+      document.removeEventListener("pointercancel", handleMouseUp);
       handleInput();
     };
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener("pointermove", handleMouseMove);
+    document.addEventListener("pointerup", handleMouseUp);
+    document.addEventListener("pointercancel", handleMouseUp);
   };
   const applyImageAlignment = (align) => {
     if (!selectedImg) return;
@@ -2121,10 +2131,28 @@ function RichTextEditor({
     border: "none",
     overflow: "hidden"
   };
+  const headingDropdown = /* @__PURE__ */ jsx(ToolDropdown, { label: currentHeading, minW: 170, children: HEADINGS.map((h) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyHeading(h.tag, h.label), children: /* @__PURE__ */ jsx("span", { className: h.tag === "h1" ? "text-2xl font-bold" : h.tag === "h2" ? "text-xl font-bold" : h.tag === "h3" ? "text-lg font-semibold" : h.tag === "h4" ? "text-base font-semibold" : h.tag === "h5" ? "text-sm font-semibold" : h.tag === "h6" ? "text-xs font-semibold" : "text-sm", children: h.label }) }, h.tag)) });
+  const boldItalicUnderline = /* @__PURE__ */ jsxs(Fragment, { children: [
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("bold"), title: "Bold", children: /* @__PURE__ */ jsx(Bold, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("italic"), title: "Italic", children: /* @__PURE__ */ jsx(Italic, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("underline"), title: "Underline", children: /* @__PURE__ */ jsx(Underline, { className: "w-3.5 h-3.5" }) })
+  ] });
+  const listButtons = /* @__PURE__ */ jsxs(Fragment, { children: [
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ul"), title: "Bullet List", children: /* @__PURE__ */ jsx(List, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ol"), title: "Numbered List", children: /* @__PURE__ */ jsx(ListOrdered, { className: "w-3.5 h-3.5" }) })
+  ] });
+  const linkImageButtons = /* @__PURE__ */ jsxs(Fragment, { children: [
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: insertLink, title: "Insert Link", children: /* @__PURE__ */ jsx(LinkIcon, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: insertImage, title: "Insert Image", children: /* @__PURE__ */ jsx(ImageIcon, { className: "w-3.5 h-3.5" }) })
+  ] });
+  const undoRedoButtons = /* @__PURE__ */ jsxs(Fragment, { children: [
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("undo"), title: "Undo", children: /* @__PURE__ */ jsx(Undo, { className: "w-3.5 h-3.5" }) }),
+    /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("redo"), title: "Redo", children: /* @__PURE__ */ jsx(Redo, { className: "w-3.5 h-3.5" }) })
+  ] });
   const editorContent = /* @__PURE__ */ jsxs(
     "div",
     {
-      className: `border border-gray-200 rounded-2xl overflow-hidden shadow-sm bg-white flex flex-col ${className}`,
+      className: `border border-gray-200 rounded-2xl ${compact ? "overflow-clip" : "overflow-hidden"} shadow-sm bg-white flex flex-col ${className}`,
       style: isFullscreen ? fullscreenStyles : void 0,
       children: [
         showDraftBanner && /* @__PURE__ */ jsxs("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
@@ -2153,426 +2181,457 @@ function RichTextEditor({
             )
           ] })
         ] }),
-        /* @__PURE__ */ jsxs("div", { className: "bg-gray-50 border-b border-gray-200 p-1.5 flex flex-wrap gap-0.5 items-center", children: [
-          /* @__PURE__ */ jsx(ToolDropdown, { label: currentHeading, minW: 170, children: HEADINGS.map((h) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyHeading(h.tag, h.label), children: /* @__PURE__ */ jsx("span", { className: h.tag === "h1" ? "text-2xl font-bold" : h.tag === "h2" ? "text-xl font-bold" : h.tag === "h3" ? "text-lg font-semibold" : h.tag === "h4" ? "text-base font-semibold" : h.tag === "h5" ? "text-sm font-semibold" : h.tag === "h6" ? "text-xs font-semibold" : "text-sm", children: h.label }) }, h.tag)) }),
-          /* @__PURE__ */ jsx(
-            ToolDropdown,
-            {
-              label: /* @__PURE__ */ jsx("span", { style: { fontFamily: currentFont !== "Default" ? currentFont : void 0 }, children: currentFont }),
-              minW: 190,
-              children: FONTS.map((f) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyFont(f), children: /* @__PURE__ */ jsx("span", { style: { fontFamily: f !== "Default" ? f : void 0 }, children: f }) }, f))
-            }
-          ),
-          /* @__PURE__ */ jsx(ToolDropdown, { label: `${currentSize}px`, minW: 80, children: SIZES.map((s) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applySize(s), children: /* @__PURE__ */ jsx("span", { style: { fontSize: `${Math.min(parseInt(s), 24)}px` }, children: s }) }, s)) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("bold"), title: "Bold", children: /* @__PURE__ */ jsx(Bold, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("italic"), title: "Italic", children: /* @__PURE__ */ jsx(Italic, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("underline"), title: "Underline", children: /* @__PURE__ */ jsx(Underline, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("strikeThrough"), title: "Strikethrough", children: /* @__PURE__ */ jsx(Strikethrough, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("superscript"), title: "Superscript", children: /* @__PURE__ */ jsx(Superscript, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("subscript"), title: "Subscript", children: /* @__PURE__ */ jsx(Subscript, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsx(Type, { className: "w-3.5 h-3.5" }), minW: 140, children: [
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("uppercase"), children: "UPPERCASE" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("lowercase"), children: "lowercase" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("capitalize"), children: "Capitalize Each Word" })
-          ] }),
-          /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-bold", children: [
-            /* @__PURE__ */ jsx("span", { className: "bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent font-extrabold text-sm", children: "A" }),
-            " WordArt"
-          ] }), minW: 220, children: [
-            /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Typography Presets" }),
-            WORDART_PRESETS.map((p) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyWordArt(p), children: /* @__PURE__ */ jsx(
-              "span",
-              {
-                className: "text-sm font-extrabold",
-                style: {
-                  textShadow: p.shadow,
-                  color: p.color,
-                  background: p.name === "Neon Blue" || p.name === "Retro 3D Red" || p.name === "Shadow Outline" ? "#1e293b" : "transparent",
-                  padding: "2px 6px",
-                  borderRadius: "4px",
-                  display: "inline-block"
-                },
-                children: p.name
-              }
-            ) }, p.name))
-          ] }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsxs(Fragment, { children: [
-            /* @__PURE__ */ jsx(Palette, { className: "w-3.5 h-3.5" }),
-            /* @__PURE__ */ jsx("span", { className: "ml-0.5", children: "A" })
-          ] }), minW: 190, align: "right", children: /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2 p-2.5 justify-center", children: [
-            TEXT_COLORS.map((c) => /* @__PURE__ */ jsx(
+        /* @__PURE__ */ jsxs(ToolbarShell, { compact, children: [
+          compact && // Phones: one sideways-scrolling row of the main tools, with More kept in view at the end.
+          // Buttons are at least 36px for fingers.
+          /* @__PURE__ */ jsxs("div", { className: "flex items-center", children: [
+            /* @__PURE__ */ jsxs("div", { className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:h-9 [&_button]:min-w-9", children: [
+              headingDropdown,
+              /* @__PURE__ */ jsx(Divider, {}),
+              boldItalicUnderline,
+              /* @__PURE__ */ jsx(Divider, {}),
+              listButtons,
+              /* @__PURE__ */ jsx(Divider, {}),
+              linkImageButtons,
+              /* @__PURE__ */ jsx(Divider, {}),
+              undoRedoButtons
+            ] }),
+            /* @__PURE__ */ jsxs(
               "button",
               {
                 type: "button",
-                onMouseDown: (e) => {
-                  e.preventDefault();
-                  exec("foreColor", c);
-                },
-                className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all shadow-xs",
-                style: { background: c },
-                title: c
-              },
-              c
-            )),
-            /* @__PURE__ */ jsxs(
-              "label",
-              {
-                className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all flex items-center justify-center bg-white shadow-xs overflow-hidden relative",
-                title: "Custom Color",
-                onMouseDown: saveSelection,
+                onMouseDown: (e) => e.preventDefault(),
+                onClick: () => setMoreTools((v) => !v),
+                "aria-expanded": moreTools,
+                title: moreTools ? "Fewer tools" : "More tools",
+                className: `mr-1.5 flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${moreTools ? "border-indigo-200 bg-indigo-50 text-indigo-700" : "border-gray-200 bg-white text-slate-700"}`,
                 children: [
-                  /* @__PURE__ */ jsx(Plus, { className: "w-3 h-3 text-gray-400" }),
-                  /* @__PURE__ */ jsx(
-                    "input",
-                    {
-                      type: "color",
-                      className: "absolute inset-0 opacity-0 cursor-pointer",
-                      onInput: (e) => exec("foreColor", e.target.value)
-                    }
-                  )
+                  /* @__PURE__ */ jsx(Ellipsis, { className: "w-4 h-4" }),
+                  "More"
                 ]
               }
             )
-          ] }) }),
-          /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsx(Highlighter, { className: "w-3.5 h-3.5" }), minW: 190, align: "right", children: /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2 p-2.5 justify-center", children: [
-            HIGHLIGHT_COLORS.map((c) => /* @__PURE__ */ jsx(
-              "button",
+          ] }),
+          (!compact || moreTools) && /* @__PURE__ */ jsxs("div", { className: compact ? "border-t border-gray-200 p-1.5 flex flex-wrap gap-1 items-center max-h-[45vh] overflow-y-auto [&_button]:h-9 [&_button]:min-w-9" : "bg-gray-50 border-b border-gray-200 p-1.5 flex flex-wrap gap-0.5 items-center", children: [
+            !compact && headingDropdown,
+            /* @__PURE__ */ jsx(
+              ToolDropdown,
               {
-                type: "button",
-                onMouseDown: (e) => {
-                  e.preventDefault();
-                  exec("backColor", c);
-                },
-                className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all shadow-xs",
-                style: { background: c === "transparent" ? "white" : c },
-                title: c === "transparent" ? "No highlight" : c
-              },
-              c
-            )),
-            /* @__PURE__ */ jsxs(
-              "label",
-              {
-                className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all flex items-center justify-center bg-white shadow-xs overflow-hidden relative",
-                title: "Custom Highlight",
-                onMouseDown: saveSelection,
-                children: [
-                  /* @__PURE__ */ jsx(Plus, { className: "w-3 h-3 text-gray-400" }),
-                  /* @__PURE__ */ jsx(
-                    "input",
-                    {
-                      type: "color",
-                      className: "absolute inset-0 opacity-0 cursor-pointer",
-                      onInput: (e) => exec("backColor", e.target.value)
-                    }
-                  )
-                ]
+                label: /* @__PURE__ */ jsx("span", { style: { fontFamily: currentFont !== "Default" ? currentFont : void 0 }, children: currentFont }),
+                minW: 190,
+                children: FONTS.map((f) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyFont(f), children: /* @__PURE__ */ jsx("span", { style: { fontFamily: f !== "Default" ? f : void 0 }, children: f }) }, f))
               }
-            )
-          ] }) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyLeft"), title: "Align Left", children: /* @__PURE__ */ jsx(AlignLeft, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyCenter"), title: "Align Center", children: /* @__PURE__ */ jsx(AlignCenter, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyRight"), title: "Align Right", children: /* @__PURE__ */ jsx(AlignRight, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyFull"), title: "Justify", children: /* @__PURE__ */ jsx(AlignJustify, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsx(ArrowUpDown, { className: "w-3.5 h-3.5" }), minW: 100, children: ["1.0", "1.15", "1.5", "2.0", "2.5", "3.0"].map((s) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyLineSpacing(s), children: s }, s)) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ul"), title: "Bullet List", children: /* @__PURE__ */ jsx(List, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => toggleList("ol"), title: "Numbered List", children: /* @__PURE__ */ jsx(ListOrdered, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("outdent"), title: "Outdent", children: /* @__PURE__ */ jsx(Outdent, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("indent"), title: "Indent", children: /* @__PURE__ */ jsx(Indent, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(
-            ToolBtn,
-            {
-              onClick: () => insertBlockHtml('<pre style="background:#f1f5f9;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:13px"><code></code></pre><p><br/></p>'),
-              title: "Code Block",
-              children: /* @__PURE__ */ jsx(Code, { className: "w-3.5 h-3.5" })
-            }
-          ),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: toggleBlockquote, title: "Blockquote", children: /* @__PURE__ */ jsx(Quote, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(CustomHrBtn, { onInsert: insertCustomHr }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: insertLink, title: "Insert Link", children: /* @__PURE__ */ jsx(LinkIcon, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: insertImage, title: "Insert Image", children: /* @__PURE__ */ jsx(ImageIcon, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => setShowDrawModal(true), title: "Signature & Canvas Sketch Pad", children: /* @__PURE__ */ jsx(Brush, { className: "w-3.5 h-3.5 text-slate-700" }) }),
-          /* @__PURE__ */ jsx(TablePickerBtn, { onInsert: insertTable }),
-          /* @__PURE__ */ jsxs(
-            ToolDropdown,
-            {
-              label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-semibold text-xs text-slate-700", children: [
-                /* @__PURE__ */ jsx(Shapes, { className: "w-3.5 h-3.5 text-indigo-600" }),
-                " Shapes"
-              ] }),
-              minW: 230,
-              align: "right",
-              children: [
-                /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Insert Page Shapes" }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("process-block"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3 bg-blue-500 rounded-xs border border-blue-600 block shrink-0" }),
-                  "\u{1F7E6} Process Block (Rectangle)"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("circle-badge"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3.5 bg-emerald-500 rounded-full border border-emerald-600 block shrink-0" }),
-                  "\u{1F7E2} Round Badge (Circle)"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("speech-callout"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-purple-600 text-xs font-extrabold block shrink-0", children: "\u{1F4AC}" }),
-                  "\u{1F4AC} Speech Callout Bubble"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("banner-ribbon"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "w-4 h-2.5 bg-indigo-600 border border-indigo-700 block shrink-0" }),
-                  "\u{1F380} Elegant Banner Ribbon"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("star-burst"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-orange-500 text-xs font-extrabold block shrink-0", children: "\u2B50" }),
-                  "\u2B50 Starburst Sticker"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("academic-shield"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-amber-600 text-xs font-extrabold block shrink-0", children: "\u{1F6E1}\uFE0F" }),
-                  "\u{1F6E1}\uFE0F Academic Insignia Shield"
-                ] }) }),
-                /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Insert Arrows (MS Word)" }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-right"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u27A1\uFE0F" }),
-                  "\u27A1\uFE0F Arrow Right"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-left"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B05\uFE0F" }),
-                  "\u2B05\uFE0F Arrow Left"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-up"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B06\uFE0F" }),
-                  "\u2B06\uFE0F Arrow Up"
-                ] }) }),
-                /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-down"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                  /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B07\uFE0F" }),
-                  "\u2B07\uFE0F Arrow Down"
-                ] }) })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(
-            ToolBtn,
-            {
-              onClick: toggleSpeech,
-              title: "Voice Typing (Speech-to-Text)",
-              className: isListening ? "bg-red-50 hover:bg-red-100 border border-red-200" : "",
-              children: /* @__PURE__ */ jsx(Mic, { className: `w-3.5 h-3.5 ${isListening ? "animate-pulse text-red-600" : "text-slate-700"}` })
-            }
-          ),
-          /* @__PURE__ */ jsxs(
-            "label",
-            {
-              title: "Import MS Word (.docx) File",
-              className: "w-8 h-8 rounded-lg flex items-center justify-center border border-transparent hover:bg-gray-100 hover:border-gray-200 active:scale-95 transition-all cursor-pointer text-slate-700 shrink-0 relative",
-              children: [
-                /* @__PURE__ */ jsx(FileUp, { className: "w-3.5 h-3.5 text-indigo-600" }),
-                /* @__PURE__ */ jsx(
-                  "input",
-                  {
-                    type: "file",
-                    accept: ".docx",
-                    onChange: handleWordImport,
-                    className: "absolute inset-0 opacity-0 cursor-pointer"
-                  }
-                )
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsx(
-            SymbolPickerBtn,
-            {
-              onInsert: (char) => {
-                editorRef.current?.focus();
-                document.execCommand("insertText", false, char);
-                handleInput();
-              }
-            }
-          ),
-          /* @__PURE__ */ jsxs(
-            ToolDropdown,
-            {
-              label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-semibold text-xs text-slate-700", children: [
-                /* @__PURE__ */ jsx(FileText, { className: "w-3.5 h-3.5 text-indigo-600" }),
-                " Templates"
-              ] }),
-              minW: 320,
-              align: "left",
-              children: [
-                /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Insert Document Layout" }),
-                TEMPLATES.map((t) => /* @__PURE__ */ jsx(
-                  DropItem,
-                  {
-                    onClick: () => {
-                      insertBlockHtml(t.html);
-                    },
-                    children: /* @__PURE__ */ jsx("span", { className: "text-xs font-semibold text-gray-700", children: t.name })
-                  },
-                  t.name
-                ))
-              ]
-            }
-          ),
-          isInTable && /* @__PURE__ */ jsxs(Fragment, { children: [
+            ),
+            /* @__PURE__ */ jsx(ToolDropdown, { label: `${currentSize}px`, minW: 80, children: SIZES.map((s) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applySize(s), children: /* @__PURE__ */ jsx("span", { style: { fontSize: `${Math.min(parseInt(s), 24)}px` }, children: s }) }, s)) }),
             /* @__PURE__ */ jsx(Divider, {}),
+            !compact && boldItalicUnderline,
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("strikeThrough"), title: "Strikethrough", children: /* @__PURE__ */ jsx(Strikethrough, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("superscript"), title: "Superscript", children: /* @__PURE__ */ jsx(Superscript, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("subscript"), title: "Subscript", children: /* @__PURE__ */ jsx(Subscript, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsx(Type, { className: "w-3.5 h-3.5" }), minW: 140, children: [
+              /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("uppercase"), children: "UPPERCASE" }),
+              /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("lowercase"), children: "lowercase" }),
+              /* @__PURE__ */ jsx(DropItem, { onClick: () => applyCase("capitalize"), children: "Capitalize Each Word" })
+            ] }),
+            !compact && /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-bold", children: [
+              /* @__PURE__ */ jsx("span", { className: "bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent font-extrabold text-sm", children: "A" }),
+              " WordArt"
+            ] }), minW: 220, children: [
+              /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Typography Presets" }),
+              WORDART_PRESETS.map((p) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyWordArt(p), children: /* @__PURE__ */ jsx(
+                "span",
+                {
+                  className: "text-sm font-extrabold",
+                  style: {
+                    textShadow: p.shadow,
+                    color: p.color,
+                    background: p.name === "Neon Blue" || p.name === "Retro 3D Red" || p.name === "Shadow Outline" ? "#1e293b" : "transparent",
+                    padding: "2px 6px",
+                    borderRadius: "4px",
+                    display: "inline-block"
+                  },
+                  children: p.name
+                }
+              ) }, p.name))
+            ] }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsxs(Fragment, { children: [
+              /* @__PURE__ */ jsx(Palette, { className: "w-3.5 h-3.5" }),
+              /* @__PURE__ */ jsx("span", { className: "ml-0.5", children: "A" })
+            ] }), minW: 190, align: "right", children: /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2 p-2.5 justify-center", children: [
+              TEXT_COLORS.map((c) => /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onMouseDown: (e) => {
+                    e.preventDefault();
+                    exec("foreColor", c);
+                  },
+                  className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all shadow-xs",
+                  style: { background: c },
+                  title: c
+                },
+                c
+              )),
+              /* @__PURE__ */ jsxs(
+                "label",
+                {
+                  className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all flex items-center justify-center bg-white shadow-xs overflow-hidden relative",
+                  title: "Custom Color",
+                  onMouseDown: saveSelection,
+                  children: [
+                    /* @__PURE__ */ jsx(Plus, { className: "w-3 h-3 text-gray-400" }),
+                    /* @__PURE__ */ jsx(
+                      "input",
+                      {
+                        type: "color",
+                        className: "absolute inset-0 opacity-0 cursor-pointer",
+                        onInput: (e) => exec("foreColor", e.target.value)
+                      }
+                    )
+                  ]
+                }
+              )
+            ] }) }),
+            /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsx(Highlighter, { className: "w-3.5 h-3.5" }), minW: 190, align: "right", children: /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2 p-2.5 justify-center", children: [
+              HIGHLIGHT_COLORS.map((c) => /* @__PURE__ */ jsx(
+                "button",
+                {
+                  type: "button",
+                  onMouseDown: (e) => {
+                    e.preventDefault();
+                    exec("backColor", c);
+                  },
+                  className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all shadow-xs",
+                  style: { background: c === "transparent" ? "white" : c },
+                  title: c === "transparent" ? "No highlight" : c
+                },
+                c
+              )),
+              /* @__PURE__ */ jsxs(
+                "label",
+                {
+                  className: "w-6.5 h-6.5 rounded-full border border-gray-200 cursor-pointer hover:scale-115 active:scale-95 transition-all flex items-center justify-center bg-white shadow-xs overflow-hidden relative",
+                  title: "Custom Highlight",
+                  onMouseDown: saveSelection,
+                  children: [
+                    /* @__PURE__ */ jsx(Plus, { className: "w-3 h-3 text-gray-400" }),
+                    /* @__PURE__ */ jsx(
+                      "input",
+                      {
+                        type: "color",
+                        className: "absolute inset-0 opacity-0 cursor-pointer",
+                        onInput: (e) => exec("backColor", e.target.value)
+                      }
+                    )
+                  ]
+                }
+              )
+            ] }) }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyLeft"), title: "Align Left", children: /* @__PURE__ */ jsx(AlignLeft, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyCenter"), title: "Align Center", children: /* @__PURE__ */ jsx(AlignCenter, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyRight"), title: "Align Right", children: /* @__PURE__ */ jsx(AlignRight, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("justifyFull"), title: "Justify", children: /* @__PURE__ */ jsx(AlignJustify, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolDropdown, { label: /* @__PURE__ */ jsx(ArrowUpDown, { className: "w-3.5 h-3.5" }), minW: 100, children: ["1.0", "1.15", "1.5", "2.0", "2.5", "3.0"].map((s) => /* @__PURE__ */ jsx(DropItem, { onClick: () => applyLineSpacing(s), children: s }, s)) }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            !compact && listButtons,
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("outdent"), title: "Outdent", children: /* @__PURE__ */ jsx(Outdent, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("indent"), title: "Indent", children: /* @__PURE__ */ jsx(Indent, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            /* @__PURE__ */ jsx(
+              ToolBtn,
+              {
+                onClick: () => insertBlockHtml('<pre style="background:#f1f5f9;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:13px"><code></code></pre><p><br/></p>'),
+                title: "Code Block",
+                children: /* @__PURE__ */ jsx(Code, { className: "w-3.5 h-3.5" })
+              }
+            ),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: toggleBlockquote, title: "Blockquote", children: /* @__PURE__ */ jsx(Quote, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(CustomHrBtn, { onInsert: insertCustomHr }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            !compact && linkImageButtons,
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => setShowDrawModal(true), title: "Signature & Canvas Sketch Pad", children: /* @__PURE__ */ jsx(Brush, { className: "w-3.5 h-3.5 text-slate-700" }) }),
+            /* @__PURE__ */ jsx(TablePickerBtn, { onInsert: insertTable }),
             /* @__PURE__ */ jsxs(
               ToolDropdown,
               {
-                label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 animate-pulse", children: [
-                  /* @__PURE__ */ jsx(Grid, { className: "w-3.5 h-3.5" }),
-                  " Table Layout"
+                label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-semibold text-xs text-slate-700", children: [
+                  /* @__PURE__ */ jsx(Shapes, { className: "w-3.5 h-3.5 text-indigo-600" }),
+                  " Shapes"
                 ] }),
-                minW: 220,
+                minW: 230,
+                align: "right",
                 children: [
-                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Table Designs (MS Word Style)" }),
-                  /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-1 p-2 border-b border-gray-100 bg-gray-50", children: [
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-default");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-white border border-gray-200 rounded font-semibold text-gray-700 hover:bg-gray-100 text-left transition-colors",
-                        children: "Classic Grey"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-emerald");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-emerald-50 border border-emerald-100 rounded font-semibold text-emerald-800 hover:bg-emerald-100 text-left transition-colors",
-                        children: "Emerald Green"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-blue");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-blue-50 border border-blue-100 rounded font-semibold text-blue-800 hover:bg-blue-100 text-left transition-colors",
-                        children: "Deep Blue"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-red");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-red-50 border border-red-100 rounded font-semibold text-red-800 hover:bg-red-100 text-left transition-colors",
-                        children: "Warm Red"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-dark");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-slate-800 border border-slate-700 rounded font-semibold text-white hover:bg-slate-700 text-left transition-colors",
-                        children: "Slate Dark"
-                      }
-                    ),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setTableDesign("theme-minimal");
-                        },
-                        className: "px-2 py-1 text-[10px] bg-white border border-dashed border-gray-300 rounded font-semibold text-gray-700 hover:bg-gray-50 text-left transition-colors",
-                        children: "Minimal Clean"
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Layout Operations" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: addRowAbove, children: "Insert Row Above" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: addRowBelow, children: "Insert Row Below" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: addColumnLeft, children: "Insert Column Left" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: addColumnRight, children: "Insert Column Right" }),
-                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Delete Operations" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: deleteRow, className: "text-red-600 hover:bg-red-50", children: "Delete Row" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: deleteColumn, className: "text-red-600 hover:bg-red-50", children: "Delete Column" }),
-                  /* @__PURE__ */ jsx(DropItem, { onClick: deleteTable, className: "text-red-700 hover:bg-red-100 font-bold", children: "Delete Table" }),
-                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Cell Background" }),
-                  /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-1 p-2", children: [
-                    TEXT_COLORS.map((c) => /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setCellBgColor(c);
-                        },
-                        className: "w-5 h-5 rounded border border-gray-200 cursor-pointer hover:scale-110 transition-transform shadow-xs",
-                        style: { background: c },
-                        title: `Cell BG: ${c}`
-                      },
-                      c
-                    )),
-                    /* @__PURE__ */ jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onMouseDown: (e) => {
-                          e.preventDefault();
-                          setCellBgColor("transparent");
-                        },
-                        className: "grow px-2 py-1 text-[9px] rounded border border-gray-200 hover:bg-gray-50 font-bold text-slate-700 transition-colors",
-                        children: "Clear Color"
-                      }
-                    )
-                  ] })
+                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Insert Page Shapes" }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("process-block"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3 bg-blue-500 rounded-xs border border-blue-600 block shrink-0" }),
+                    "\u{1F7E6} Process Block (Rectangle)"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("circle-badge"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3.5 bg-emerald-500 rounded-full border border-emerald-600 block shrink-0" }),
+                    "\u{1F7E2} Round Badge (Circle)"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("speech-callout"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-purple-600 text-xs font-extrabold block shrink-0", children: "\u{1F4AC}" }),
+                    "\u{1F4AC} Speech Callout Bubble"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("banner-ribbon"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "w-4 h-2.5 bg-indigo-600 border border-indigo-700 block shrink-0" }),
+                    "\u{1F380} Elegant Banner Ribbon"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("star-burst"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-orange-500 text-xs font-extrabold block shrink-0", children: "\u2B50" }),
+                    "\u2B50 Starburst Sticker"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("academic-shield"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-amber-600 text-xs font-extrabold block shrink-0", children: "\u{1F6E1}\uFE0F" }),
+                    "\u{1F6E1}\uFE0F Academic Insignia Shield"
+                  ] }) }),
+                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Insert Arrows (MS Word)" }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-right"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u27A1\uFE0F" }),
+                    "\u27A1\uFE0F Arrow Right"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-left"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B05\uFE0F" }),
+                    "\u2B05\uFE0F Arrow Left"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-up"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B06\uFE0F" }),
+                    "\u2B06\uFE0F Arrow Up"
+                  ] }) }),
+                  /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-down"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B07\uFE0F" }),
+                    "\u2B07\uFE0F Arrow Down"
+                  ] }) })
                 ]
               }
-            )
-          ] }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("copy"), title: "Copy", children: /* @__PURE__ */ jsx(Copy, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("cut"), title: "Cut", children: /* @__PURE__ */ jsx(Scissors, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("selectAll"), title: "Select All", children: /* @__PURE__ */ jsx(MousePointer2, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("removeFormat"), title: "Clear Formatting", children: /* @__PURE__ */ jsx(Eraser, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(Divider, {}),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("undo"), title: "Undo", children: /* @__PURE__ */ jsx(Undo, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("redo"), title: "Redo", children: /* @__PURE__ */ jsx(Redo, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 text-[11px] font-semibold text-slate-700", children: [
-            /* @__PURE__ */ jsx(Languages, { className: "w-3.5 h-3.5" }),
-            " Translate"
-          ] }), minW: 145, align: "right", children: [
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("en"), children: "English" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("bn"), children: "Bengali (\u09AC\u09BE\u0982\u09B2\u09BE)" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("ar"), children: "Arabic (\u0627\u0644\u0639\u0631\u0628\u064A\u0629)" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("es"), children: "Spanish (Espa\xF1ol)" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("hi"), children: "Hindi (\u0939\u093F\u0928\u094D\u0926\u0940)" }),
-            /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("fr"), children: "French (Fran\xE7ais)" })
-          ] }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: () => setShowSearch(!showSearch), title: "Search & Replace", active: showSearch, children: /* @__PURE__ */ jsx(Search, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: toggleFullscreen, title: isFullscreen ? "Exit Fullscreen" : "Fullscreen", children: isFullscreen ? /* @__PURE__ */ jsx(Minimize, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ jsx(Maximize, { className: "w-3.5 h-3.5" }) }),
-          /* @__PURE__ */ jsx(ToolBtn, { onClick: forceLtr, title: "Left-to-Right", children: /* @__PURE__ */ jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
-            /* @__PURE__ */ jsx("path", { d: "M17 5H3" }),
-            /* @__PURE__ */ jsx("path", { d: "M11 9H3" }),
-            /* @__PURE__ */ jsx("path", { d: "M11 13H3" }),
-            /* @__PURE__ */ jsx("path", { d: "M17 17H3" }),
-            /* @__PURE__ */ jsx("path", { d: "M21 12l-4 4-4-4" })
-          ] }) })
+            ),
+            /* @__PURE__ */ jsx(Divider, {}),
+            /* @__PURE__ */ jsx(
+              ToolBtn,
+              {
+                onClick: toggleSpeech,
+                title: "Voice Typing (Speech-to-Text)",
+                className: isListening ? "bg-red-50 hover:bg-red-100 border border-red-200" : "",
+                children: /* @__PURE__ */ jsx(Mic, { className: `w-3.5 h-3.5 ${isListening ? "animate-pulse text-red-600" : "text-slate-700"}` })
+              }
+            ),
+            /* @__PURE__ */ jsxs(
+              "label",
+              {
+                title: "Import MS Word (.docx) File",
+                className: "w-8 h-8 rounded-lg flex items-center justify-center border border-transparent hover:bg-gray-100 hover:border-gray-200 active:scale-95 transition-all cursor-pointer text-slate-700 shrink-0 relative",
+                children: [
+                  /* @__PURE__ */ jsx(FileUp, { className: "w-3.5 h-3.5 text-indigo-600" }),
+                  /* @__PURE__ */ jsx(
+                    "input",
+                    {
+                      type: "file",
+                      accept: ".docx",
+                      onChange: handleWordImport,
+                      className: "absolute inset-0 opacity-0 cursor-pointer"
+                    }
+                  )
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsx(
+              SymbolPickerBtn,
+              {
+                onInsert: (char) => {
+                  editorRef.current?.focus();
+                  document.execCommand("insertText", false, char);
+                  handleInput();
+                }
+              }
+            ),
+            /* @__PURE__ */ jsxs(
+              ToolDropdown,
+              {
+                label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 font-semibold text-xs text-slate-700", children: [
+                  /* @__PURE__ */ jsx(FileText, { className: "w-3.5 h-3.5 text-indigo-600" }),
+                  " Templates"
+                ] }),
+                minW: 320,
+                align: "left",
+                children: [
+                  /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Insert Document Layout" }),
+                  TEMPLATES.map((t) => /* @__PURE__ */ jsx(
+                    DropItem,
+                    {
+                      onClick: () => {
+                        insertBlockHtml(t.html);
+                      },
+                      children: /* @__PURE__ */ jsx("span", { className: "text-xs font-semibold text-gray-700", children: t.name })
+                    },
+                    t.name
+                  ))
+                ]
+              }
+            ),
+            isInTable && /* @__PURE__ */ jsxs(Fragment, { children: [
+              /* @__PURE__ */ jsx(Divider, {}),
+              /* @__PURE__ */ jsxs(
+                ToolDropdown,
+                {
+                  label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 animate-pulse", children: [
+                    /* @__PURE__ */ jsx(Grid, { className: "w-3.5 h-3.5" }),
+                    " Table Layout"
+                  ] }),
+                  minW: 220,
+                  children: [
+                    /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Table Designs (MS Word Style)" }),
+                    /* @__PURE__ */ jsxs("div", { className: "grid grid-cols-2 gap-1 p-2 border-b border-gray-100 bg-gray-50", children: [
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-default");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-white border border-gray-200 rounded font-semibold text-gray-700 hover:bg-gray-100 text-left transition-colors",
+                          children: "Classic Grey"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-emerald");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-emerald-50 border border-emerald-100 rounded font-semibold text-emerald-800 hover:bg-emerald-100 text-left transition-colors",
+                          children: "Emerald Green"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-blue");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-blue-50 border border-blue-100 rounded font-semibold text-blue-800 hover:bg-blue-100 text-left transition-colors",
+                          children: "Deep Blue"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-red");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-red-50 border border-red-100 rounded font-semibold text-red-800 hover:bg-red-100 text-left transition-colors",
+                          children: "Warm Red"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-dark");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-slate-800 border border-slate-700 rounded font-semibold text-white hover:bg-slate-700 text-left transition-colors",
+                          children: "Slate Dark"
+                        }
+                      ),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setTableDesign("theme-minimal");
+                          },
+                          className: "px-2 py-1 text-[10px] bg-white border border-dashed border-gray-300 rounded font-semibold text-gray-700 hover:bg-gray-50 text-left transition-colors",
+                          children: "Minimal Clean"
+                        }
+                      )
+                    ] }),
+                    /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Layout Operations" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: addRowAbove, children: "Insert Row Above" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: addRowBelow, children: "Insert Row Below" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: addColumnLeft, children: "Insert Column Left" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: addColumnRight, children: "Insert Column Right" }),
+                    /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Delete Operations" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: deleteRow, className: "text-red-600 hover:bg-red-50", children: "Delete Row" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: deleteColumn, className: "text-red-600 hover:bg-red-50", children: "Delete Column" }),
+                    /* @__PURE__ */ jsx(DropItem, { onClick: deleteTable, className: "text-red-700 hover:bg-red-100 font-bold", children: "Delete Table" }),
+                    /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Cell Background" }),
+                    /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-1 p-2", children: [
+                      TEXT_COLORS.map((c) => /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setCellBgColor(c);
+                          },
+                          className: "w-5 h-5 rounded border border-gray-200 cursor-pointer hover:scale-110 transition-transform shadow-xs",
+                          style: { background: c },
+                          title: `Cell BG: ${c}`
+                        },
+                        c
+                      )),
+                      /* @__PURE__ */ jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onMouseDown: (e) => {
+                            e.preventDefault();
+                            setCellBgColor("transparent");
+                          },
+                          className: "grow px-2 py-1 text-[9px] rounded border border-gray-200 hover:bg-gray-50 font-bold text-slate-700 transition-colors",
+                          children: "Clear Color"
+                        }
+                      )
+                    ] })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            !compact && /* @__PURE__ */ jsxs(Fragment, { children: [
+              /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("copy"), title: "Copy", children: /* @__PURE__ */ jsx(Copy, { className: "w-3.5 h-3.5" }) }),
+              /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("cut"), title: "Cut", children: /* @__PURE__ */ jsx(Scissors, { className: "w-3.5 h-3.5" }) }),
+              /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("selectAll"), title: "Select All", children: /* @__PURE__ */ jsx(MousePointer2, { className: "w-3.5 h-3.5" }) })
+            ] }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => exec("removeFormat"), title: "Clear Formatting", children: /* @__PURE__ */ jsx(Eraser, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(Divider, {}),
+            !compact && /* @__PURE__ */ jsxs(Fragment, { children: [
+              undoRedoButtons,
+              /* @__PURE__ */ jsxs(ToolDropdown, { label: /* @__PURE__ */ jsxs("span", { className: "flex items-center gap-1 text-[11px] font-semibold text-slate-700", children: [
+                /* @__PURE__ */ jsx(Languages, { className: "w-3.5 h-3.5" }),
+                " Translate"
+              ] }), minW: 145, align: "right", children: [
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("en"), children: "English" }),
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("bn"), children: "Bengali (\u09AC\u09BE\u0982\u09B2\u09BE)" }),
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("ar"), children: "Arabic (\u0627\u0644\u0639\u0631\u0628\u064A\u0629)" }),
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("es"), children: "Spanish (Espa\xF1ol)" }),
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("hi"), children: "Hindi (\u0939\u093F\u0928\u094D\u0926\u0940)" }),
+                /* @__PURE__ */ jsx(DropItem, { onClick: () => handleTranslate("fr"), children: "French (Fran\xE7ais)" })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: () => setShowSearch(!showSearch), title: "Search & Replace", active: showSearch, children: /* @__PURE__ */ jsx(Search, { className: "w-3.5 h-3.5" }) }),
+            !compact && /* @__PURE__ */ jsx(ToolBtn, { onClick: toggleFullscreen, title: isFullscreen ? "Exit Fullscreen" : "Fullscreen", children: isFullscreen ? /* @__PURE__ */ jsx(Minimize, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ jsx(Maximize, { className: "w-3.5 h-3.5" }) }),
+            /* @__PURE__ */ jsx(ToolBtn, { onClick: forceLtr, title: "Left-to-Right", children: /* @__PURE__ */ jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [
+              /* @__PURE__ */ jsx("path", { d: "M17 5H3" }),
+              /* @__PURE__ */ jsx("path", { d: "M11 9H3" }),
+              /* @__PURE__ */ jsx("path", { d: "M11 13H3" }),
+              /* @__PURE__ */ jsx("path", { d: "M17 17H3" }),
+              /* @__PURE__ */ jsx("path", { d: "M21 12l-4 4-4-4" })
+            ] }) })
+          ] })
         ] }),
         showSearch && /* @__PURE__ */ jsxs("div", { className: "bg-gray-50/90 backdrop-blur-xs border-b border-gray-200 px-4 py-2.5 flex flex-wrap gap-2 items-center justify-between text-xs transition-all duration-300", children: [
           /* @__PURE__ */ jsxs("div", { className: "flex flex-wrap gap-2 items-center", children: [
@@ -2679,9 +2738,10 @@ function RichTextEditor({
                   return /* @__PURE__ */ jsx(
                     "div",
                     {
-                      onMouseDown: (e) => handleResizeMouseDown(e, handle),
-                      className: "absolute w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-sm cursor-pointer pointer-events-auto hover:bg-indigo-600 hover:scale-125 transition-all shadow-md",
+                      onPointerDown: (e) => handleResizeMouseDown(e, handle),
+                      className: `absolute w-3.5 h-3.5 bg-white border-2 border-indigo-600 rounded-sm cursor-pointer pointer-events-auto hover:bg-indigo-600 hover:scale-125 transition-all shadow-md ${compact ? "after:absolute after:-inset-3 after:content-['']" : ""}`,
                       style: {
+                        touchAction: "none",
                         top: isTop ? "-6px" : "auto",
                         bottom: isTop ? "auto" : "-6px",
                         left: isLeft ? "-6px" : "auto",
@@ -3434,7 +3494,8 @@ function CodePenEditor(props) {
     minHeight = 350,
     showPreview = true,
     onUploadImage,
-    onInsertImageClick
+    onInsertImageClick,
+    toolbar = "full"
   } = props;
   const [activeTab, setActiveTab] = useState2("visual");
   const [code, setCode] = useState2(() => buildInitialCode(props));
@@ -3480,62 +3541,66 @@ ${code}
         `.trim();
   }, [code]);
   const tabClass = (tab) => `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeTab === tab ? "bg-indigo-600 text-white shadow-sm" : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"}`;
-  return /* @__PURE__ */ jsxs2("div", { className: `flex flex-col border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden ${className}`, children: [
-    /* @__PURE__ */ jsxs2("div", { className: "flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2", children: [
-      /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-1", children: [
-        /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("visual"), className: tabClass("visual"), children: [
-          /* @__PURE__ */ jsx2(Sparkles, { className: "w-3.5 h-3.5" }),
-          "Visual Editor"
+  return (
+    // overflow-clip in compact mode, so the Visual Editor's toolbar can stay in view while the page scrolls.
+    /* @__PURE__ */ jsxs2("div", { className: `flex flex-col border border-gray-200 rounded-xl bg-white shadow-sm ${toolbar === "compact" ? "overflow-clip" : "overflow-hidden"} ${className}`, children: [
+      /* @__PURE__ */ jsxs2("div", { className: "flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2", children: [
+        /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-1", children: [
+          /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("visual"), className: tabClass("visual"), children: [
+            /* @__PURE__ */ jsx2(Sparkles, { className: "w-3.5 h-3.5" }),
+            "Visual Editor"
+          ] }),
+          /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("code"), className: tabClass("code"), children: [
+            /* @__PURE__ */ jsx2(Code2, { className: "w-3.5 h-3.5" }),
+            "Code"
+          ] }),
+          showPreview && /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("preview"), className: tabClass("preview"), children: [
+            /* @__PURE__ */ jsx2(Eye, { className: "w-3.5 h-3.5" }),
+            "Preview"
+          ] })
         ] }),
-        /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("code"), className: tabClass("code"), children: [
-          /* @__PURE__ */ jsx2(Code2, { className: "w-3.5 h-3.5" }),
-          "Code"
-        ] }),
-        showPreview && /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("preview"), className: tabClass("preview"), children: [
-          /* @__PURE__ */ jsx2(Eye, { className: "w-3.5 h-3.5" }),
-          "Preview"
+        /* @__PURE__ */ jsxs2("div", { className: "text-[11px] font-medium text-gray-400", children: [
+          activeTab === "visual" && "Formatting toolbar active",
+          activeTab === "code" && "HTML with inline <style> and <script>",
+          activeTab === "preview" && "Rendered output with styles and scripts"
         ] })
       ] }),
-      /* @__PURE__ */ jsxs2("div", { className: "text-[11px] font-medium text-gray-400", children: [
-        activeTab === "visual" && "Formatting toolbar active",
-        activeTab === "code" && "HTML with inline <style> and <script>",
-        activeTab === "preview" && "Rendered output with styles and scripts"
+      /* @__PURE__ */ jsxs2("div", { className: "flex-1", children: [
+        activeTab === "visual" && /* @__PURE__ */ jsx2("div", { className: "p-0", children: /* @__PURE__ */ jsx2(
+          RichTextEditor,
+          {
+            value: parsed.markup,
+            onChange: handleVisualChange,
+            minHeight,
+            onUploadImage,
+            onInsertImageClick,
+            toolbar
+          }
+        ) }),
+        activeTab === "code" && /* @__PURE__ */ jsx2("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx2(
+          "textarea",
+          {
+            value: code,
+            onChange: (e) => updateCode(e.target.value),
+            className: "w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none",
+            style: { minHeight },
+            spellCheck: false,
+            placeholder: "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>"
+          }
+        ) }),
+        showPreview && activeTab === "preview" && /* @__PURE__ */ jsx2(
+          "iframe",
+          {
+            srcDoc: previewSrcDoc,
+            title: "Live Combined Preview",
+            className: "block w-full bg-white border-0",
+            style: { height: minHeight },
+            sandbox: "allow-scripts allow-modals"
+          }
+        )
       ] })
-    ] }),
-    /* @__PURE__ */ jsxs2("div", { className: "flex-1", children: [
-      activeTab === "visual" && /* @__PURE__ */ jsx2("div", { className: "p-0", children: /* @__PURE__ */ jsx2(
-        RichTextEditor,
-        {
-          value: parsed.markup,
-          onChange: handleVisualChange,
-          minHeight,
-          onUploadImage,
-          onInsertImageClick
-        }
-      ) }),
-      activeTab === "code" && /* @__PURE__ */ jsx2("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx2(
-        "textarea",
-        {
-          value: code,
-          onChange: (e) => updateCode(e.target.value),
-          className: "w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none",
-          style: { minHeight },
-          spellCheck: false,
-          placeholder: "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>"
-        }
-      ) }),
-      showPreview && activeTab === "preview" && /* @__PURE__ */ jsx2(
-        "iframe",
-        {
-          srcDoc: previewSrcDoc,
-          title: "Live Combined Preview",
-          className: "block w-full bg-white border-0",
-          style: { height: minHeight },
-          sandbox: "allow-scripts allow-modals"
-        }
-      )
     ] })
-  ] });
+  );
 }
 
 // src/RichTextRenderer.tsx

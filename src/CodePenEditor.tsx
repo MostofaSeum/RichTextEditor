@@ -33,6 +33,8 @@ export interface CodePenEditorProps {
     showPreview?: boolean;
     onUploadImage?: (file: File) => Promise<string> | string;
     onInsertImageClick?: (callback: (url: string) => void) => void;
+    /** Toolbar layout of the Visual Editor tab: `full` (default) or `compact` for phones. See RichTextEditor. */
+    toolbar?: 'full' | 'compact';
 }
 
 const DEFAULT_CODE = `<style>
@@ -156,6 +158,7 @@ export function CodePenEditor(props: CodePenEditorProps) {
         showPreview = true,
         onUploadImage,
         onInsertImageClick,
+        toolbar = 'full',
     } = props;
 
     const [activeTab, setActiveTab] = useState<'visual' | 'code' | 'preview'>('visual');
@@ -214,7 +217,8 @@ ${code}
         }`;
 
     return (
-        <div className={`flex flex-col border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden ${className}`}>
+        // overflow-clip in compact mode, so the Visual Editor's toolbar can stay in view while the page scrolls.
+        <div className={`flex flex-col border border-gray-200 rounded-xl bg-white shadow-sm ${toolbar === 'compact' ? 'overflow-clip' : 'overflow-hidden'} ${className}`}>
             {/* Header Tabs */}
             <div className="flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2">
                 <div className="flex items-center gap-1">
@@ -251,6 +255,7 @@ ${code}
                             minHeight={minHeight}
                             onUploadImage={onUploadImage}
                             onInsertImageClick={onInsertImageClick}
+                            toolbar={toolbar}
                         />
                     </div>
                 )}

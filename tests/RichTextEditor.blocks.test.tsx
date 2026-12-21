@@ -90,8 +90,8 @@ describe('RichTextEditor: layout templates', () => {
         const menu = openTemplates();
         const names = within(menu).getAllByRole('button').map((b) => b.textContent);
         expect(names).toHaveLength(9);
-        expect(names).toContain('📰 Elegant School Newsletter Layout');
-        expect(names).toContain('💳 Premium Fee Structure & Pricing Page');
+        expect(names).toContain('Elegant School Newsletter Layout');
+        expect(names).toContain('Premium Fee Structure & Pricing Page');
     });
 
     it('applies the chosen template into the document and emits it', () => {
@@ -99,7 +99,7 @@ describe('RichTextEditor: layout templates', () => {
         placeCaretIn(editor.querySelector('p')!);
 
         const menu = openTemplates();
-        fireEvent.mouseDown(within(menu).getByRole('button', { name: '📰 Elegant School Newsletter Layout' }));
+        fireEvent.mouseDown(within(menu).getByRole('button', { name: 'Elegant School Newsletter Layout' }));
 
         const heading = editor.querySelector('h1');
         expect(heading).toHaveTextContent('THE CAMPUS CHRONICLE');

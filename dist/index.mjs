@@ -48,7 +48,28 @@ import {
   FileUp,
   Upload,
   X,
-  Ellipsis
+  Ellipsis,
+  LayoutGrid,
+  Newspaper,
+  Megaphone,
+  ChartColumn,
+  CalendarDays,
+  Sparkles,
+  BookOpen,
+  CreditCard,
+  Users,
+  MessageSquare,
+  Star,
+  Shield,
+  ArrowRight,
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  Maximize2,
+  RotateCcw,
+  Trash2,
+  Lightbulb,
+  PenTool
 } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 var DropdownContext = React.createContext(null);
@@ -430,7 +451,8 @@ function CustomHrBtn({ onInsert }) {
 }
 var TEMPLATES = [
   {
-    name: '\u{1F3A8} Premium "Bellows College" Grid Newsletter Layout',
+    name: 'Premium "Bellows College" Grid Newsletter Layout',
+    icon: LayoutGrid,
     html: `
             <div class="word-imported-content" style="max-width: 850px; margin: 20px auto; padding: 16px; background-color: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.03); box-sizing: border-box;">
                 <table style="width: 100%; border-collapse: separate; border-spacing: 16px; background-color: transparent; font-family: 'Arial', sans-serif;">
@@ -486,7 +508,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4F0} Elegant School Newsletter Layout",
+    name: "Elegant School Newsletter Layout",
+    icon: Newspaper,
     html: `
             <div style="font-family: 'Georgia', serif; color: #2d3748; line-height: 1.6; max-width: 850px; margin: 20px auto; padding: 30px; border: 1px solid #e2e8f0; border-top: 10px solid #1a365d; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                 <div style="text-align: center; border-bottom: 2px double #1a365d; padding-bottom: 15px; margin-bottom: 25px;">
@@ -526,7 +549,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4E2} Official School Notice Board Layout",
+    name: "Official School Notice Board Layout",
+    icon: Megaphone,
     html: `
             <div style="font-family: 'Times New Roman', Times, serif; color: #1a202c; line-height: 1.6; max-width: 800px; margin: 20px auto; padding: 40px; border: 2px solid #2d3748; background-color: #fffdf9; box-shadow: 0 4px 10px rgba(0,0,0,0.06);">
                 <div style="text-align: center; border-bottom: 2px solid #2d3748; padding-bottom: 15px; margin-bottom: 25px;">
@@ -573,7 +597,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4CA} Student Performance & Academic Report Layout",
+    name: "Student Performance & Academic Report Layout",
+    icon: ChartColumn,
     html: `
             <div style="font-family: 'Arial', sans-serif; color: #2d3748; line-height: 1.5; max-width: 800px; margin: 20px auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.03);">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
@@ -646,7 +671,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4C5} School Academic Calendar & Schedule Layout",
+    name: "School Academic Calendar & Schedule Layout",
+    icon: CalendarDays,
     html: `
             <div style="font-family: 'Arial', sans-serif; color: #2d3748; line-height: 1.5; max-width: 850px; margin: 20px auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.03);">
                 <div style="text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
@@ -693,7 +719,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u2728 Premium Hero & Landing Page",
+    name: "Premium Hero & Landing Page",
+    icon: Sparkles,
     html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 0 16px;">
                 <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius: 24px; padding: 48px 32px; text-align: center; color: #ffffff; margin: 24px 0; box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.15), 0 10px 10px -5px rgba(79, 70, 229, 0.04);">
@@ -742,7 +769,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4DA} Modern Syllabus & Curriculum Page",
+    name: "Modern Syllabus & Curriculum Page",
+    icon: BookOpen,
     html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="background-color: #faf5ff; border: 1px solid #f3e8ff; border-radius: 20px; padding: 24px; margin-bottom: 32px;">
@@ -788,7 +816,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F4B3} Premium Fee Structure & Pricing Page",
+    name: "Premium Fee Structure & Pricing Page",
+    icon: CreditCard,
     html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="text-align: center; margin-bottom: 32px;">
@@ -838,7 +867,8 @@ var TEMPLATES = [
         `
   },
   {
-    name: "\u{1F465} Modern Faculty & Team Showcase Page",
+    name: "Modern Faculty & Team Showcase Page",
+    icon: Users,
     html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="text-align: center; margin-bottom: 40px;">
@@ -2185,7 +2215,7 @@ function RichTextEditor({
       children: [
         showDraftBanner && /* @__PURE__ */ jsxs("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
           /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsx("span", { className: "text-base", children: "\u{1F4A1}" }),
+            /* @__PURE__ */ jsx(Lightbulb, { className: "w-4 h-4 text-indigo-600 shrink-0" }),
             /* @__PURE__ */ jsx("span", { children: "We found an unsaved draft from your last session. Would you like to restore it?" })
           ] }),
           /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
@@ -2395,44 +2425,44 @@ function RichTextEditor({
                   /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100", children: "Insert Page Shapes" }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("process-block"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
                     /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3 bg-blue-500 rounded-xs border border-blue-600 block shrink-0" }),
-                    "\u{1F7E6} Process Block (Rectangle)"
+                    "Process Block (Rectangle)"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("circle-badge"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
                     /* @__PURE__ */ jsx("span", { className: "w-3.5 h-3.5 bg-emerald-500 rounded-full border border-emerald-600 block shrink-0" }),
-                    "\u{1F7E2} Round Badge (Circle)"
+                    "Round Badge (Circle)"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("speech-callout"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-purple-600 text-xs font-extrabold block shrink-0", children: "\u{1F4AC}" }),
-                    "\u{1F4AC} Speech Callout Bubble"
+                    /* @__PURE__ */ jsx(MessageSquare, { className: "w-3.5 h-3.5 text-purple-600 shrink-0" }),
+                    "Speech Callout Bubble"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("banner-ribbon"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
                     /* @__PURE__ */ jsx("span", { className: "w-4 h-2.5 bg-indigo-600 border border-indigo-700 block shrink-0" }),
-                    "\u{1F380} Elegant Banner Ribbon"
+                    "Elegant Banner Ribbon"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("star-burst"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-orange-500 text-xs font-extrabold block shrink-0", children: "\u2B50" }),
-                    "\u2B50 Starburst Sticker"
+                    /* @__PURE__ */ jsx(Star, { className: "w-3.5 h-3.5 text-orange-500 shrink-0" }),
+                    "Starburst Sticker"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("academic-shield"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-amber-600 text-xs font-extrabold block shrink-0", children: "\u{1F6E1}\uFE0F" }),
-                    "\u{1F6E1}\uFE0F Academic Insignia Shield"
+                    /* @__PURE__ */ jsx(Shield, { className: "w-3.5 h-3.5 text-amber-600 shrink-0" }),
+                    "Academic Insignia Shield"
                   ] }) }),
                   /* @__PURE__ */ jsx("div", { className: "px-2.5 py-1 text-[9px] font-bold uppercase text-gray-400 tracking-wider border-b border-gray-100 mt-1", children: "Insert Arrows (MS Word)" }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-right"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u27A1\uFE0F" }),
-                    "\u27A1\uFE0F Arrow Right"
+                    /* @__PURE__ */ jsx(ArrowRight, { className: "w-3.5 h-3.5 text-blue-500 shrink-0" }),
+                    "Arrow Right"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-left"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B05\uFE0F" }),
-                    "\u2B05\uFE0F Arrow Left"
+                    /* @__PURE__ */ jsx(ArrowLeft, { className: "w-3.5 h-3.5 text-blue-500 shrink-0" }),
+                    "Arrow Left"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-up"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B06\uFE0F" }),
-                    "\u2B06\uFE0F Arrow Up"
+                    /* @__PURE__ */ jsx(ArrowUp, { className: "w-3.5 h-3.5 text-blue-500 shrink-0" }),
+                    "Arrow Up"
                   ] }) }),
                   /* @__PURE__ */ jsx(DropItem, { onClick: () => insertShape("arrow-down"), children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
-                    /* @__PURE__ */ jsx("span", { className: "text-blue-500 text-sm font-extrabold block shrink-0", children: "\u2B07\uFE0F" }),
-                    "\u2B07\uFE0F Arrow Down"
+                    /* @__PURE__ */ jsx(ArrowDown, { className: "w-3.5 h-3.5 text-blue-500 shrink-0" }),
+                    "Arrow Down"
                   ] }) })
                 ]
               }
@@ -2493,7 +2523,10 @@ function RichTextEditor({
                       onClick: () => {
                         insertBlockHtml(t.html);
                       },
-                      children: /* @__PURE__ */ jsx("span", { className: "text-xs font-semibold text-gray-700", children: t.name })
+                      children: /* @__PURE__ */ jsxs("span", { className: "text-xs font-semibold text-gray-700 flex items-center gap-2", children: [
+                        /* @__PURE__ */ jsx(t.icon, { className: "w-3.5 h-3.5 text-indigo-600 shrink-0" }),
+                        t.name
+                      ] })
                     },
                     t.name
                   ))
@@ -2713,8 +2746,9 @@ function RichTextEditor({
             {
               type: "button",
               onClick: () => setShowSearch(false),
+              "aria-label": "Close search",
               className: "text-gray-400 hover:text-gray-600 font-bold px-2 py-0.5 hover:bg-gray-200 rounded-full transition-colors cursor-pointer",
-              children: "\u2715"
+              children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
             }
           )
         ] }),
@@ -2793,54 +2827,69 @@ function RichTextEditor({
                   height: "36px"
                 },
                 children: [
-                  /* @__PURE__ */ jsx(
+                  /* @__PURE__ */ jsxs(
                     "button",
                     {
                       type: "button",
                       onClick: () => applyImageAlignment("left"),
                       className: "px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent",
                       title: "Align Left",
-                      children: "\u2B05\uFE0F Left"
+                      children: [
+                        /* @__PURE__ */ jsx(AlignLeft, { className: "w-3.5 h-3.5" }),
+                        " Left"
+                      ]
                     }
                   ),
-                  /* @__PURE__ */ jsx(
+                  /* @__PURE__ */ jsxs(
                     "button",
                     {
                       type: "button",
                       onClick: () => applyImageAlignment("center"),
                       className: "px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent",
                       title: "Align Center",
-                      children: "\u2194\uFE0F Center"
+                      children: [
+                        /* @__PURE__ */ jsx(AlignCenter, { className: "w-3.5 h-3.5" }),
+                        " Center"
+                      ]
                     }
                   ),
-                  /* @__PURE__ */ jsx(
+                  /* @__PURE__ */ jsxs(
                     "button",
                     {
                       type: "button",
                       onClick: () => applyImageAlignment("right"),
                       className: "px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent",
                       title: "Align Right",
-                      children: "\u27A1\uFE0F Right"
+                      children: [
+                        /* @__PURE__ */ jsx(AlignRight, { className: "w-3.5 h-3.5" }),
+                        " Right"
+                      ]
                     }
                   ),
-                  /* @__PURE__ */ jsx(
+                  /* @__PURE__ */ jsxs(
                     "button",
                     {
                       type: "button",
                       onClick: () => applyImageAlignment("full"),
                       className: "px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent",
                       title: "Full Width",
-                      children: "\u{1F5A5}\uFE0F Full"
+                      children: [
+                        /* @__PURE__ */ jsx(Maximize2, { className: "w-3.5 h-3.5" }),
+                        " Full"
+                      ]
                     }
                   ),
-                  /* @__PURE__ */ jsx(
+                  /* @__PURE__ */ jsxs(
                     "button",
                     {
                       type: "button",
                       onClick: () => applyImageAlignment("reset"),
                       className: "px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent",
                       title: "Reset Size",
-                      children: "\u{1F504} Reset"
+                      children: [
+                        /* @__PURE__ */ jsx(RotateCcw, { className: "w-3.5 h-3.5" }),
+                        " Reset"
+                      ]
                     }
                   ),
                   /* @__PURE__ */ jsx("div", { className: "w-px h-4 bg-slate-800 mx-0.5 shrink-0" }),
@@ -2851,7 +2900,7 @@ function RichTextEditor({
                       onClick: deleteImage,
                       className: "px-2 py-1 text-[11px] font-bold bg-red-600/90 hover:bg-red-600 text-white rounded-lg transition cursor-pointer flex items-center border-none",
                       title: "Delete Image",
-                      children: "\u{1F5D1}\uFE0F"
+                      children: /* @__PURE__ */ jsx(Trash2, { className: "w-3.5 h-3.5" })
                     }
                   )
                 ]
@@ -2898,8 +2947,9 @@ function RichTextEditor({
                       {
                         type: "button",
                         onClick: () => setShowStats(false),
+                        "aria-label": "Close",
                         className: "text-gray-400 hover:text-gray-600 text-xs font-bold",
-                        children: "\u2715"
+                        children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
                       }
                     )
                   ] }),
@@ -2975,14 +3025,18 @@ function RichTextEditor({
                   },
                   children: [
                     /* @__PURE__ */ jsxs("div", { className: "flex items-center justify-between border-b border-gray-100 pb-3", children: [
-                      /* @__PURE__ */ jsx("h3", { className: "text-sm font-bold text-gray-800 flex items-center gap-2", children: "\u{1F3A8} Signature & Canvas Freehand Sketch" }),
+                      /* @__PURE__ */ jsxs("h3", { className: "text-sm font-bold text-gray-800 flex items-center gap-2", children: [
+                        /* @__PURE__ */ jsx(Brush, { className: "w-4 h-4 text-indigo-600" }),
+                        " Signature & Canvas Freehand Sketch"
+                      ] }),
                       /* @__PURE__ */ jsx(
                         "button",
                         {
                           type: "button",
                           onClick: () => setShowDrawModal(false),
+                          "aria-label": "Close",
                           className: "text-gray-400 hover:text-gray-600 font-extrabold text-sm hover:bg-gray-100 p-1.5 rounded-full transition-colors",
-                          children: "\u2715"
+                          children: /* @__PURE__ */ jsx(X, { className: "w-3.5 h-3.5" })
                         }
                       )
                     ] }),
@@ -3058,13 +3112,16 @@ function RichTextEditor({
                           children: "Clear Canvas"
                         }
                       ),
-                      /* @__PURE__ */ jsx(
+                      /* @__PURE__ */ jsxs(
                         "button",
                         {
                           type: "button",
                           onClick: insertSketch,
                           className: "px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all text-xs cursor-pointer shadow-md hover:shadow-lg flex items-center gap-1",
-                          children: "\u{1F58C}\uFE0F Insert Drawing"
+                          children: [
+                            /* @__PURE__ */ jsx(PenTool, { className: "w-3.5 h-3.5" }),
+                            " Insert Drawing"
+                          ]
                         }
                       )
                     ] })
@@ -3159,7 +3216,10 @@ function RichTextEditor({
                         /* @__PURE__ */ jsx(Upload, { className: "w-8 h-8 text-indigo-500 mb-2" }),
                         /* @__PURE__ */ jsx("span", { className: "text-xs font-bold text-gray-700", children: "Click to choose image from device" }),
                         /* @__PURE__ */ jsx("span", { className: "text-[11px] text-gray-400 mt-1", children: "PNG, JPG, WebP, GIF, SVG" }),
-                        /* @__PURE__ */ jsx("span", { className: "text-[10px] text-indigo-600 font-medium mt-2 bg-indigo-50 px-2.5 py-0.5 rounded-full", children: "\u{1F4A1} You can also Drag & Drop or Ctrl+V directly into editor!" }),
+                        /* @__PURE__ */ jsxs("span", { className: "text-[10px] text-indigo-600 font-medium mt-2 bg-indigo-50 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1", children: [
+                          /* @__PURE__ */ jsx(Lightbulb, { className: "w-3 h-3 shrink-0" }),
+                          " You can also Drag & Drop or Ctrl+V directly into editor!"
+                        ] }),
                         /* @__PURE__ */ jsx(
                           "input",
                           {
@@ -3417,7 +3477,7 @@ var richTextContentCss = `/* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2
 `;
 
 // src/CodePenEditor.tsx
-import { Eye, Code as Code2, Sparkles } from "lucide-react";
+import { Eye, Code as Code2, Sparkles as Sparkles2 } from "lucide-react";
 import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var DEFAULT_CODE = `<style>
   /* Custom CSS for your blog section */
@@ -3575,7 +3635,7 @@ ${code}
       /* @__PURE__ */ jsxs2("div", { className: "flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2", children: [
         /* @__PURE__ */ jsxs2("div", { className: "flex items-center gap-1", children: [
           /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("visual"), className: tabClass("visual"), children: [
-            /* @__PURE__ */ jsx2(Sparkles, { className: "w-3.5 h-3.5" }),
+            /* @__PURE__ */ jsx2(Sparkles2, { className: "w-3.5 h-3.5" }),
             "Visual Editor"
           ] }),
           /* @__PURE__ */ jsxs2("button", { type: "button", onClick: () => setActiveTab("code"), className: tabClass("code"), children: [

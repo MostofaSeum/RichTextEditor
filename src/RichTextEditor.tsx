@@ -10,7 +10,10 @@ import {
     Scissors, Undo, Redo, ChevronDown, Minus, Superscript, Subscript,
     Code, Quote, Palette, Highlighter, Outdent, Indent, Table, Plus,
     Copy, Eraser, Type, Languages, Maximize, Minimize, ArrowUpDown, MousePointer2,
-    Grid, Search, Mic, Smile, FileText, Brush, Shapes, FileUp, Upload, X, Ellipsis
+    Grid, Search, Mic, Smile, FileText, Brush, Shapes, FileUp, Upload, X, Ellipsis,
+    LayoutGrid, Newspaper, Megaphone, ChartColumn, CalendarDays, Sparkles, BookOpen, CreditCard, Users,
+    MessageSquare, Star, Shield, ArrowRight, ArrowLeft, ArrowUp, ArrowDown, Maximize2, RotateCcw, Trash2,
+    Lightbulb, PenTool
 } from 'lucide-react';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -454,7 +457,8 @@ function CustomHrBtn({ onInsert }: { onInsert: (style: string, size: string, col
 
 const TEMPLATES = [
     {
-        name: '🎨 Premium "Bellows College" Grid Newsletter Layout',
+        name: 'Premium "Bellows College" Grid Newsletter Layout',
+        icon: LayoutGrid,
         html: `
             <div class="word-imported-content" style="max-width: 850px; margin: 20px auto; padding: 16px; background-color: #f8fafc; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.03); box-sizing: border-box;">
                 <table style="width: 100%; border-collapse: separate; border-spacing: 16px; background-color: transparent; font-family: 'Arial', sans-serif;">
@@ -510,7 +514,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '📰 Elegant School Newsletter Layout',
+        name: 'Elegant School Newsletter Layout',
+        icon: Newspaper,
         html: `
             <div style="font-family: 'Georgia', serif; color: #2d3748; line-height: 1.6; max-width: 850px; margin: 20px auto; padding: 30px; border: 1px solid #e2e8f0; border-top: 10px solid #1a365d; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                 <div style="text-align: center; border-bottom: 2px double #1a365d; padding-bottom: 15px; margin-bottom: 25px;">
@@ -550,7 +555,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '📢 Official School Notice Board Layout',
+        name: 'Official School Notice Board Layout',
+        icon: Megaphone,
         html: `
             <div style="font-family: 'Times New Roman', Times, serif; color: #1a202c; line-height: 1.6; max-width: 800px; margin: 20px auto; padding: 40px; border: 2px solid #2d3748; background-color: #fffdf9; box-shadow: 0 4px 10px rgba(0,0,0,0.06);">
                 <div style="text-align: center; border-bottom: 2px solid #2d3748; padding-bottom: 15px; margin-bottom: 25px;">
@@ -597,7 +603,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '📊 Student Performance & Academic Report Layout',
+        name: 'Student Performance & Academic Report Layout',
+        icon: ChartColumn,
         html: `
             <div style="font-family: 'Arial', sans-serif; color: #2d3748; line-height: 1.5; max-width: 800px; margin: 20px auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.03);">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
@@ -670,7 +677,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '📅 School Academic Calendar & Schedule Layout',
+        name: 'School Academic Calendar & Schedule Layout',
+        icon: CalendarDays,
         html: `
             <div style="font-family: 'Arial', sans-serif; color: #2d3748; line-height: 1.5; max-width: 850px; margin: 20px auto; padding: 25px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; box-shadow: 0 4px 6px rgba(0,0,0,0.03);">
                 <div style="text-align: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 20px;">
@@ -717,7 +725,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '✨ Premium Hero & Landing Page',
+        name: 'Premium Hero & Landing Page',
+        icon: Sparkles,
         html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 0 16px;">
                 <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border-radius: 24px; padding: 48px 32px; text-align: center; color: #ffffff; margin: 24px 0; box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.15), 0 10px 10px -5px rgba(79, 70, 229, 0.04);">
@@ -766,7 +775,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '📚 Modern Syllabus & Curriculum Page',
+        name: 'Modern Syllabus & Curriculum Page',
+        icon: BookOpen,
         html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.6; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="background-color: #faf5ff; border: 1px solid #f3e8ff; border-radius: 20px; padding: 24px; margin-bottom: 32px;">
@@ -812,7 +822,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '💳 Premium Fee Structure & Pricing Page',
+        name: 'Premium Fee Structure & Pricing Page',
+        icon: CreditCard,
         html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="text-align: center; margin-bottom: 32px;">
@@ -862,7 +873,8 @@ const TEMPLATES = [
         `
     },
     {
-        name: '👥 Modern Faculty & Team Showcase Page',
+        name: 'Modern Faculty & Team Showcase Page',
+        icon: Users,
         html: `
             <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; max-width: 900px; margin: 0 auto; padding: 24px 16px;">
                 <div style="text-align: center; margin-bottom: 40px;">
@@ -2499,7 +2511,7 @@ export function RichTextEditor({
             {showDraftBanner && (
                 <div className="bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none">
                     <div className="flex items-center gap-2">
-                        <span className="text-base">💡</span>
+                        <Lightbulb className="w-4 h-4 text-indigo-600 shrink-0" />
                         <span>We found an unsaved draft from your last session. Would you like to restore it?</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -2731,37 +2743,37 @@ export function RichTextEditor({
                     <DropItem onClick={() => insertShape('process-block')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
                             <span className="w-3.5 h-3 bg-blue-500 rounded-xs border border-blue-600 block shrink-0" />
-                            🟦 Process Block (Rectangle)
+                            Process Block (Rectangle)
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('circle-badge')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
                             <span className="w-3.5 h-3.5 bg-emerald-500 rounded-full border border-emerald-600 block shrink-0" />
-                            🟢 Round Badge (Circle)
+                            Round Badge (Circle)
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('speech-callout')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-purple-600 text-xs font-extrabold block shrink-0">💬</span>
-                            💬 Speech Callout Bubble
+                            <MessageSquare className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                            Speech Callout Bubble
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('banner-ribbon')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
                             <span className="w-4 h-2.5 bg-indigo-600 border border-indigo-700 block shrink-0" />
-                            🎀 Elegant Banner Ribbon
+                            Elegant Banner Ribbon
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('star-burst')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-orange-500 text-xs font-extrabold block shrink-0">⭐</span>
-                            ⭐ Starburst Sticker
+                            <Star className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                            Starburst Sticker
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('academic-shield')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-amber-600 text-xs font-extrabold block shrink-0">🛡️</span>
-                            🛡️ Academic Insignia Shield
+                            <Shield className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            Academic Insignia Shield
                         </span>
                     </DropItem>
                     
@@ -2770,26 +2782,26 @@ export function RichTextEditor({
                     </div>
                     <DropItem onClick={() => insertShape('arrow-right')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-blue-500 text-sm font-extrabold block shrink-0">➡️</span>
-                            ➡️ Arrow Right
+                            <ArrowRight className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            Arrow Right
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('arrow-left')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-blue-500 text-sm font-extrabold block shrink-0">⬅️</span>
-                            ⬅️ Arrow Left
+                            <ArrowLeft className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            Arrow Left
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('arrow-up')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-blue-500 text-sm font-extrabold block shrink-0">⬆️</span>
-                            ⬆️ Arrow Up
+                            <ArrowUp className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            Arrow Up
                         </span>
                     </DropItem>
                     <DropItem onClick={() => insertShape('arrow-down')}>
                         <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
-                            <span className="text-blue-500 text-sm font-extrabold block shrink-0">⬇️</span>
-                            ⬇️ Arrow Down
+                            <ArrowDown className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                            Arrow Down
                         </span>
                     </DropItem>
                 </ToolDropdown>
@@ -2843,7 +2855,10 @@ export function RichTextEditor({
                                 insertBlockHtml(t.html);
                             }}
                         >
-                            <span className="text-xs font-semibold text-gray-700">{t.name}</span>
+                            <span className="text-xs font-semibold text-gray-700 flex items-center gap-2">
+                                <t.icon className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                                {t.name}
+                            </span>
                         </DropItem>
                     ))}
                 </ToolDropdown>
@@ -3035,9 +3050,10 @@ export function RichTextEditor({
                     <button
                         type="button"
                         onClick={() => setShowSearch(false)}
+                        aria-label="Close search"
                         className="text-gray-400 hover:text-gray-600 font-bold px-2 py-0.5 hover:bg-gray-200 rounded-full transition-colors cursor-pointer"
                     >
-                        ✕
+                        <X className="w-3.5 h-3.5" />
                     </button>
                 </div>
             )}
@@ -3119,7 +3135,7 @@ export function RichTextEditor({
                                 className="px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent"
                                 title="Align Left"
                             >
-                                ⬅️ Left
+                                <AlignLeft className="w-3.5 h-3.5" /> Left
                             </button>
                             <button
                                 type="button"
@@ -3127,7 +3143,7 @@ export function RichTextEditor({
                                 className="px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent"
                                 title="Align Center"
                             >
-                                ↔️ Center
+                                <AlignCenter className="w-3.5 h-3.5" /> Center
                             </button>
                             <button
                                 type="button"
@@ -3135,7 +3151,7 @@ export function RichTextEditor({
                                 className="px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent"
                                 title="Align Right"
                             >
-                                ➡️ Right
+                                <AlignRight className="w-3.5 h-3.5" /> Right
                             </button>
                             <button
                                 type="button"
@@ -3143,7 +3159,7 @@ export function RichTextEditor({
                                 className="px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent"
                                 title="Full Width"
                             >
-                                🖥️ Full
+                                <Maximize2 className="w-3.5 h-3.5" /> Full
                             </button>
                             <button
                                 type="button"
@@ -3151,7 +3167,7 @@ export function RichTextEditor({
                                 className="px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:text-white hover:bg-white/10 rounded-lg transition flex items-center gap-1 cursor-pointer border-none bg-transparent"
                                 title="Reset Size"
                             >
-                                🔄 Reset
+                                <RotateCcw className="w-3.5 h-3.5" /> Reset
                             </button>
                             <div className="w-px h-4 bg-slate-800 mx-0.5 shrink-0" />
                             <button
@@ -3160,7 +3176,7 @@ export function RichTextEditor({
                                 className="px-2 py-1 text-[11px] font-bold bg-red-600/90 hover:bg-red-600 text-white rounded-lg transition cursor-pointer flex items-center border-none"
                                 title="Delete Image"
                             >
-                                🗑️
+                                <Trash2 className="w-3.5 h-3.5" />
                             </button>
                         </div>
                     </>
@@ -3200,9 +3216,10 @@ export function RichTextEditor({
                             <button
                                 type="button"
                                 onClick={() => setShowStats(false)}
+                                aria-label="Close"
                                 className="text-gray-400 hover:text-gray-600 text-xs font-bold"
                             >
-                                ✕
+                                <X className="w-3.5 h-3.5" />
                             </button>
                         </div>
 
@@ -3273,14 +3290,15 @@ export function RichTextEditor({
                     >
                         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                             <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                                🎨 Signature & Canvas Freehand Sketch
+                                <Brush className="w-4 h-4 text-indigo-600" /> Signature & Canvas Freehand Sketch
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setShowDrawModal(false)}
+                                aria-label="Close"
                                 className="text-gray-400 hover:text-gray-600 font-extrabold text-sm hover:bg-gray-100 p-1.5 rounded-full transition-colors"
                             >
-                                ✕
+                                <X className="w-3.5 h-3.5" />
                             </button>
                         </div>
 
@@ -3352,7 +3370,7 @@ export function RichTextEditor({
                                 onClick={insertSketch}
                                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all text-xs cursor-pointer shadow-md hover:shadow-lg flex items-center gap-1"
                             >
-                                🖌️ Insert Drawing
+                                <PenTool className="w-3.5 h-3.5" /> Insert Drawing
                             </button>
                         </div>
                     </div>
@@ -3444,8 +3462,8 @@ export function RichTextEditor({
                                     <Upload className="w-8 h-8 text-indigo-500 mb-2" />
                                     <span className="text-xs font-bold text-gray-700">Click to choose image from device</span>
                                     <span className="text-[11px] text-gray-400 mt-1">PNG, JPG, WebP, GIF, SVG</span>
-                                    <span className="text-[10px] text-indigo-600 font-medium mt-2 bg-indigo-50 px-2.5 py-0.5 rounded-full">
-                                        💡 You can also Drag &amp; Drop or Ctrl+V directly into editor!
+                                    <span className="text-[10px] text-indigo-600 font-medium mt-2 bg-indigo-50 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                        <Lightbulb className="w-3 h-3 shrink-0" /> You can also Drag &amp; Drop or Ctrl+V directly into editor!
                                     </span>
                                     <input
                                         type="file"

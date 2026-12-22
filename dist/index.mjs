@@ -3521,6 +3521,22 @@ var DEFAULT_CODE = `<style>
     };
   }
 </script>`;
+var DEFAULT_CODE_NO_SCRIPTS = `<style>
+  /* Custom CSS for your blog section */
+  .custom-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+</style>
+
+<h2>Welcome to My Custom Blog Section</h2>
+<p>Edit this in the <strong>Visual Editor</strong> or customize everything in the <strong>Code</strong> tab!</p>
+<div class="custom-card">
+  <p>A styled card. Change its look in the Code tab.</p>
+</div>`;
 var STYLE_RE = /<style\b[^>]*>[\s\S]*?<\/style\s*>/gi;
 var SCRIPT_RE = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
 var innerOf = (block) => block.replace(/^<[^>]*>/, "").replace(/<\/[a-z]+\s*>$/i, "");
@@ -3546,9 +3562,11 @@ function parseCode(code) {
 function mergeMarkup(parsed, newMarkup) {
   return [parsed.styleBlocks.join("\n"), newMarkup, parsed.scriptBlocks.join("\n")].filter((part) => part.trim() !== "").join("\n\n");
 }
-function buildInitialCode({ initialCode, initialHtml, initialCss, initialJs }) {
+function buildInitialCode({ initialCode, initialHtml, initialCss, initialJs, allowScripts = true }) {
   if (initialCode !== void 0) return initialCode;
-  if (initialHtml === void 0 && initialCss === void 0 && initialJs === void 0) return DEFAULT_CODE;
+  if (initialHtml === void 0 && initialCss === void 0 && initialJs === void 0) {
+    return allowScripts ? DEFAULT_CODE : DEFAULT_CODE_NO_SCRIPTS;
+  }
   return [
     initialCss ? `<style>
 ${initialCss}
@@ -3559,8 +3577,8 @@ ${initialJs}
 </script>` : ""
   ].filter(Boolean).join("\n\n");
 }
-function buildCombinedHtml(parsed) {
-  const scripts = parsed.scriptBlocks.map(
+function buildCombinedHtml(parsed, allowScripts) {
+  const scripts = (allowScripts ? parsed.scriptBlocks : []).map(
     (block) => isPlainInlineScript(block) ? `${openTagOf(block)}
 (function() {
 ${innerOf(block)}
@@ -3583,7 +3601,8 @@ function CodePenEditor(props) {
     showPreview = true,
     onUploadImage,
     onInsertImageClick,
-    toolbar = "full"
+    toolbar = "full",
+    allowScripts = true
   } = props;
   const [activeTab, setActiveTab] = useState2("visual");
   const [code, setCode] = useState2(() => buildInitialCode(props));
@@ -3596,8 +3615,8 @@ function CodePenEditor(props) {
       code: newCode,
       html: p.markup,
       css: p.css,
-      js: p.js,
-      combinedHtml: buildCombinedHtml(p)
+      js: allowScripts ? p.js : "",
+      combinedHtml: buildCombinedHtml(p, allowScripts)
     });
   };
   const handleVisualChange = (newMarkup) => {
@@ -3649,8 +3668,8 @@ ${code}
         ] }),
         /* @__PURE__ */ jsxs2("div", { className: "text-[11px] font-medium text-gray-400", children: [
           activeTab === "visual" && "Formatting toolbar active",
-          activeTab === "code" && "HTML with inline <style> and <script>",
-          activeTab === "preview" && "Rendered output with styles and scripts"
+          activeTab === "code" && (allowScripts ? "HTML with inline <style> and <script>" : "HTML with inline <style>"),
+          activeTab === "preview" && (allowScripts ? "Rendered output with styles and scripts" : "Rendered output with styles")
         ] })
       ] }),
       /* @__PURE__ */ jsxs2("div", { className: "flex-1", children: [
@@ -3665,17 +3684,20 @@ ${code}
             toolbar
           }
         ) }),
-        activeTab === "code" && /* @__PURE__ */ jsx2("div", { className: "flex flex-col", children: /* @__PURE__ */ jsx2(
-          "textarea",
-          {
-            value: code,
-            onChange: (e) => updateCode(e.target.value),
-            className: "w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none",
-            style: { minHeight },
-            spellCheck: false,
-            placeholder: "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>"
-          }
-        ) }),
+        activeTab === "code" && /* @__PURE__ */ jsxs2("div", { className: "flex flex-col", children: [
+          /* @__PURE__ */ jsx2(
+            "textarea",
+            {
+              value: code,
+              onChange: (e) => updateCode(e.target.value),
+              className: "w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none",
+              style: { minHeight },
+              spellCheck: false,
+              placeholder: allowScripts ? "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>" : "<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->"
+            }
+          ),
+          !allowScripts && parsed.scriptBlocks.length > 0 && /* @__PURE__ */ jsx2("p", { role: "status", className: "px-4 py-2 text-[11px] font-medium text-amber-700 bg-amber-50 border-t border-amber-200", children: "Scripts are removed when saved." })
+        ] }),
         showPreview && activeTab === "preview" && /* @__PURE__ */ jsx2(
           "iframe",
           {
@@ -3683,7 +3705,7 @@ ${code}
             title: "Live Combined Preview",
             className: "block w-full bg-white border-0",
             style: { height: minHeight },
-            sandbox: "allow-scripts allow-modals"
+            sandbox: allowScripts ? "allow-scripts allow-modals" : ""
           }
         )
       ] })

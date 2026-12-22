@@ -125,6 +125,44 @@ describe('CodePenEditor', () => {
         expect(screen.queryByTitle('Live Combined Preview')).not.toBeInTheDocument();
     });
 
+    describe('allowScripts={false}', () => {
+        const code = '<style>p{}</style>\n<p>Body</p>\n<script>window.y = 1;</script>';
+
+        it('does not offer or run scripts, and says they are removed', () => {
+            render(<CodePenEditor initialCode={code} allowScripts={false} />);
+            const textarea = openCodeTab();
+            expect(screen.getByText('HTML with inline <style>')).toBeInTheDocument();
+            expect(textarea.placeholder).not.toContain('script');
+            expect(screen.getByRole('status')).toHaveTextContent('Scripts are removed when saved.');
+            expect(preview()).toHaveAttribute('sandbox', '');
+        });
+
+        it('leaves scripts out of js and combinedHtml', () => {
+            const onChange = vi.fn<(o: CodeOutput) => void>();
+            render(<CodePenEditor initialCode="" allowScripts={false} onChange={onChange} />);
+            fireEvent.change(openCodeTab(), { target: { value: code } });
+
+            const out = onChange.mock.lastCall![0];
+            expect(out.js).toBe('');
+            expect(out.combinedHtml).not.toContain('<script');
+            expect(out.html).toBe('<p>Body</p>');
+            expect(out.css).toBe('p{}');
+            expect(out.code).toBe(code);
+        });
+
+        it('uses a demo without scripts', () => {
+            render(<CodePenEditor allowScripts={false} />);
+            expect(openCodeTab().value).not.toContain('<script');
+        });
+    });
+
+    it('keeps scripts by default and shows no removal note', () => {
+        render(<CodePenEditor initialCode={'<p>x</p><script>go()</script>'} />);
+        openCodeTab();
+        expect(screen.getByText('HTML with inline <style> and <script>')).toBeInTheDocument();
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
     it('falls back to the demo code when nothing is provided, and can hide the preview', () => {
         const { rerender } = render(<CodePenEditor />);
         expect(srcDoc()).toContain('Welcome to My Custom Blog Section');

@@ -80,7 +80,8 @@ Then restart your dev server (and clear the Next.js cache with `rm -rf .next` if
 Every release is tagged. Pin a version by adding `#<tag>`:
 
 ```bash
-npm install github:MostofaSeum/RichTextEditor#v1.3.2   # latest: icons instead of emojis in the editor's controls
+npm install github:MostofaSeum/RichTextEditor#v1.4.0   # latest: allowScripts={false} on CodePenEditor
+npm install github:MostofaSeum/RichTextEditor#v1.3.2   # icons instead of emojis in the editor's controls
 npm install github:MostofaSeum/RichTextEditor#v1.3.1   # toolbar shows the formats at the cursor
 npm install github:MostofaSeum/RichTextEditor#v1.2.0   # Preview tab
 npm install github:MostofaSeum/RichTextEditor#v1.1.0   # single Code tab, preview below the editor
@@ -91,6 +92,16 @@ Check which version you have:
 ```bash
 npm ls @storio/rich-text-editor
 ```
+
+### Upgrading from v1.3.2 to v1.4.0
+**No code changes are required.** Scripts work as before unless you opt out.
+
+New `allowScripts` prop on `<CodePenEditor />`. Set `allowScripts={false}` where the saved content is shown on a page that never runs scripts:
+- The Code tab's hint and placeholder no longer mention `<script>`.
+- The Preview tab does not run scripts, so it matches the page.
+- `onChange` returns an empty `js`, and `combinedHtml` has no `<script>` tags.
+- A script typed into the Code tab stays visible there, with the note **Scripts are removed when saved**.
+- With no initial content, the demo has no script.
 
 ### Upgrading from v1.3.1 to v1.3.2
 **No code changes are required.** The editor's own controls use icons instead of emojis: the image toolbar (Left, Center, Right, Full, Reset, delete), the Shapes and Templates menus, the close buttons, the draft banner and the sketch window. Template names no longer start with an emoji. What the editor inserts into the content is unchanged, including the symbol picker's Emojis tab.
@@ -376,6 +387,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `onChange` | `(output: CodeOutput) => void` | `undefined` | Emits `{ code, html, css, js, combinedHtml }` (`html`/`css`/`js` are extracted from `code`) |
 | `minHeight` | `number` | `350` | Minimum height in pixels |
 | `showPreview` | `boolean` | `true` | Show/hide the Preview tab (live sandboxed iframe) |
+| `allowScripts` | `boolean` | `true` | `false` for pages that never run scripts: no `<script>` in the hints or placeholder, the Preview does not run them, and `onChange` leaves them out of `js` and `combinedHtml` |
 | `toolbar` | `'full' \| 'compact'` | `'full'` | Toolbar layout of the Visual Editor tab; see `<RichTextEditor />` |
 | `onUploadImage` | `(file: File) => Promise<string> \| string` | `undefined` | Custom cloud uploader hook |
 

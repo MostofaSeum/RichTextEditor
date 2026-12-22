@@ -1,6 +1,6 @@
 {
   "name": "@storio/rich-text-editor",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "A zero-config, feature-complete rich text editor component for React / Next.js.",
   "license": "MIT",
   "author": "Brainicon Technology",

@@ -65,6 +65,12 @@ interface CodePenEditorProps {
     onInsertImageClick?: (callback: (url: string) => void) => void;
     /** Toolbar layout of the Visual Editor tab: `full` (default) or `compact` for phones. See RichTextEditor. */
     toolbar?: 'full' | 'compact';
+    /**
+     * `true` (default): `<script>` tags work as before. `false`: for pages that never run
+     * scripts. The hints and placeholder do not offer them, the Preview tab does not run them,
+     * and `onChange` leaves them out of `js` and `combinedHtml`.
+     */
+    allowScripts?: boolean;
 }
 declare function CodePenEditor(props: CodePenEditorProps): React.JSX.Element;
 

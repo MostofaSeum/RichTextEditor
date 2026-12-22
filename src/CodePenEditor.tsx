@@ -35,6 +35,12 @@ export interface CodePenEditorProps {
     onInsertImageClick?: (callback: (url: string) => void) => void;
     /** Toolbar layout of the Visual Editor tab: `full` (default) or `compact` for phones. See RichTextEditor. */
     toolbar?: 'full' | 'compact';
+    /**
+     * `true` (default): `<script>` tags work as before. `false`: for pages that never run
+     * scripts. The hints and placeholder do not offer them, the Preview tab does not run them,
+     * and `onChange` leaves them out of `js` and `combinedHtml`.
+     */
+    allowScripts?: boolean;
 }
 
 const DEFAULT_CODE = `<style>
@@ -80,6 +86,24 @@ const DEFAULT_CODE = `<style>
   }
 </script>`;
 
+/** Demo for `allowScripts={false}`: the same look, without the counter that needs a script. */
+const DEFAULT_CODE_NO_SCRIPTS = `<style>
+  /* Custom CSS for your blog section */
+  .custom-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+</style>
+
+<h2>Welcome to My Custom Blog Section</h2>
+<p>Edit this in the <strong>Visual Editor</strong> or customize everything in the <strong>Code</strong> tab!</p>
+<div class="custom-card">
+  <p>A styled card. Change its look in the Code tab.</p>
+</div>`;
+
 const STYLE_RE = /<style\b[^>]*>[\s\S]*?<\/style\s*>/gi;
 const SCRIPT_RE = /<script\b[^>]*>[\s\S]*?<\/script\s*>/gi;
 
@@ -123,9 +147,11 @@ function mergeMarkup(parsed: ParsedCode, newMarkup: string): string {
         .join('\n\n');
 }
 
-function buildInitialCode({ initialCode, initialHtml, initialCss, initialJs }: CodePenEditorProps): string {
+function buildInitialCode({ initialCode, initialHtml, initialCss, initialJs, allowScripts = true }: CodePenEditorProps): string {
     if (initialCode !== undefined) return initialCode;
-    if (initialHtml === undefined && initialCss === undefined && initialJs === undefined) return DEFAULT_CODE;
+    if (initialHtml === undefined && initialCss === undefined && initialJs === undefined) {
+        return allowScripts ? DEFAULT_CODE : DEFAULT_CODE_NO_SCRIPTS;
+    }
     return [
         initialCss ? `<style>\n${initialCss}\n</style>` : '',
         initialHtml ?? '',
@@ -135,8 +161,8 @@ function buildInitialCode({ initialCode, initialHtml, initialCss, initialJs }: C
         .join('\n\n');
 }
 
-function buildCombinedHtml(parsed: ParsedCode): string {
-    const scripts = parsed.scriptBlocks.map((block) =>
+function buildCombinedHtml(parsed: ParsedCode, allowScripts: boolean): string {
+    const scripts = (allowScripts ? parsed.scriptBlocks : []).map((block) =>
         isPlainInlineScript(block)
             ? `${openTagOf(block)}\n(function() {\n${innerOf(block)}\n})();\n</script>`
             : block,
@@ -159,6 +185,7 @@ export function CodePenEditor(props: CodePenEditorProps) {
         onUploadImage,
         onInsertImageClick,
         toolbar = 'full',
+        allowScripts = true,
     } = props;
 
     const [activeTab, setActiveTab] = useState<'visual' | 'code' | 'preview'>('visual');
@@ -173,8 +200,8 @@ export function CodePenEditor(props: CodePenEditorProps) {
             code: newCode,
             html: p.markup,
             css: p.css,
-            js: p.js,
-            combinedHtml: buildCombinedHtml(p),
+            js: allowScripts ? p.js : '',
+            combinedHtml: buildCombinedHtml(p, allowScripts),
         });
     };
 
@@ -240,8 +267,8 @@ ${code}
 
                 <div className="text-[11px] font-medium text-gray-400">
                     {activeTab === 'visual' && 'Formatting toolbar active'}
-                    {activeTab === 'code' && 'HTML with inline <style> and <script>'}
-                    {activeTab === 'preview' && 'Rendered output with styles and scripts'}
+                    {activeTab === 'code' && (allowScripts ? 'HTML with inline <style> and <script>' : 'HTML with inline <style>')}
+                    {activeTab === 'preview' && (allowScripts ? 'Rendered output with styles and scripts' : 'Rendered output with styles')}
                 </div>
             </div>
 
@@ -268,8 +295,17 @@ ${code}
                             className="w-full p-4 font-mono text-xs bg-slate-50 text-slate-800 placeholder:text-slate-400 outline-none resize-none"
                             style={{ minHeight }}
                             spellCheck={false}
-                            placeholder={'<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>'}
+                            placeholder={
+                                allowScripts
+                                    ? '<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->\n\n<script>\n  // JavaScript\n</script>'
+                                    : '<style>\n  /* CSS */\n</style>\n\n<!-- HTML -->'
+                            }
                         />
+                        {!allowScripts && parsed.scriptBlocks.length > 0 && (
+                            <p role="status" className="px-4 py-2 text-[11px] font-medium text-amber-700 bg-amber-50 border-t border-amber-200">
+                                Scripts are removed when saved.
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -280,7 +316,7 @@ ${code}
                         title="Live Combined Preview"
                         className="block w-full bg-white border-0"
                         style={{ height: minHeight }}
-                        sandbox="allow-scripts allow-modals"
+                        sandbox={allowScripts ? 'allow-scripts allow-modals' : ''}
                     />
                 )}
             </div>

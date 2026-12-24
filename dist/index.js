@@ -45,6 +45,12 @@ var import_lucide_react = require("lucide-react");
 var import_jsx_runtime = require("react/jsx-runtime");
 var DropdownContext = import_react.default.createContext(null);
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react.useLayoutEffect : import_react.useEffect;
+var SHARED_DRAFT_KEY = "storio_rte_draft";
+var sharedDraftStore = {
+  load: () => localStorage.getItem(SHARED_DRAFT_KEY),
+  save: (html) => localStorage.setItem(SHARED_DRAFT_KEY, html),
+  clear: () => localStorage.removeItem(SHARED_DRAFT_KEY)
+};
 var FONTS = ["Default", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana", "Trebuchet MS"];
 var SIZES = ["8", "10", "11", "12", "14", "16", "18", "20", "24", "28", "32", "36", "48", "72"];
 var TRACKED_FORMATS = ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript", "insertUnorderedList", "insertOrderedList"];
@@ -979,7 +985,8 @@ function RichTextEditor({
   onUploadImage,
   onInsertImageClick,
   onInsertFileClick: _onInsertFileClick,
-  toolbar = "full"
+  toolbar = "full",
+  draftStore = sharedDraftStore
 }) {
   const editorRef = (0, import_react.useRef)(null);
   const skipSync = (0, import_react.useRef)(false);
@@ -1037,7 +1044,8 @@ function RichTextEditor({
   }, [showStats]);
   const [isListening, setIsListening] = (0, import_react.useState)(false);
   const recognitionRef = (0, import_react.useRef)(null);
-  const [showDraftBanner, setShowDraftBanner] = (0, import_react.useState)(false);
+  const hasSavedDraft = (0, import_react.useRef)(false);
+  const [offeredDraft, setOfferedDraft] = (0, import_react.useState)(null);
   const [showDrawModal, setShowDrawModal] = (0, import_react.useState)(false);
   const canvasRef = (0, import_react.useRef)(null);
   const [isDrawing, setIsDrawing] = (0, import_react.useState)(false);
@@ -1263,23 +1271,20 @@ function RichTextEditor({
     }
   }, []);
   (0, import_react.useEffect)(() => {
-    if (typeof window !== "undefined") {
-      const savedDraft = localStorage.getItem("storio_rte_draft");
-      if (savedDraft && savedDraft !== value && savedDraft !== "<p><br></p>" && savedDraft !== "") {
-        setShowDraftBanner(true);
-      }
-    }
-  }, []);
+    const savedDraft = draftStore?.load();
+    setOfferedDraft(savedDraft && savedDraft !== value && savedDraft !== "<p><br></p>" ? savedDraft : null);
+  }, [draftStore]);
   (0, import_react.useEffect)(() => {
-    if (!hasUnsavedChange) return;
+    if (!hasUnsavedChange || !draftStore) return;
     const interval = setInterval(() => {
       if (editorRef.current) {
-        localStorage.setItem("storio_rte_draft", editorRef.current.innerHTML);
+        draftStore.save(editorRef.current.innerHTML);
+        hasSavedDraft.current = true;
         setHasUnsavedChange(false);
       }
     }, 5e3);
     return () => clearInterval(interval);
-  }, [hasUnsavedChange]);
+  }, [hasUnsavedChange, draftStore]);
   const toggleSpeech = () => {
     if (!recognitionRef.current) {
       alert("Web Speech recognition is not supported in this browser. Please use Chrome or Edge.");
@@ -1298,17 +1303,17 @@ function RichTextEditor({
     }
   };
   const restoreDraft = () => {
-    const savedDraft = localStorage.getItem("storio_rte_draft");
-    if (savedDraft && editorRef.current) {
-      editorRef.current.innerHTML = savedDraft;
-      onChange(savedDraft);
+    if (offeredDraft && editorRef.current) {
+      editorRef.current.innerHTML = offeredDraft;
+      onChange(offeredDraft);
       handleInput();
     }
-    setShowDraftBanner(false);
+    setOfferedDraft(null);
   };
   const discardDraft = () => {
-    localStorage.removeItem("storio_rte_draft");
-    setShowDraftBanner(false);
+    draftStore?.clear();
+    setOfferedDraft(null);
+    if (hasSavedDraft.current) setHasUnsavedChange(true);
   };
   (0, import_react.useEffect)(() => {
     if (editorRef.current && !skipSync.current) {
@@ -2184,7 +2189,7 @@ function RichTextEditor({
       className: `border border-gray-200 rounded-2xl ${compact ? "overflow-clip" : "overflow-hidden"} shadow-sm bg-white flex flex-col ${className}`,
       style: isFullscreen ? fullscreenStyles : void 0,
       children: [
-        showDraftBanner && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
+        offeredDraft !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_lucide_react.Lightbulb, { className: "w-4 h-4 text-indigo-600 shrink-0" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "We found an unsaved draft from your last session. Would you like to restore it?" })
@@ -3573,7 +3578,8 @@ function CodePenEditor(props) {
     onUploadImage,
     onInsertImageClick,
     toolbar = "full",
-    allowScripts = true
+    allowScripts = true,
+    draftStore
   } = props;
   const [activeTab, setActiveTab] = (0, import_react2.useState)("visual");
   const [code, setCode] = (0, import_react2.useState)(() => buildInitialCode(props));
@@ -3652,7 +3658,8 @@ ${code}
             minHeight,
             onUploadImage,
             onInsertImageClick,
-            toolbar
+            toolbar,
+            draftStore
           }
         ) }),
         activeTab === "code" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "flex flex-col", children: [

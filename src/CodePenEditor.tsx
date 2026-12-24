@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { RichTextEditor } from './RichTextEditor';
+import { RichTextEditor, type DraftStore } from './RichTextEditor';
 import { richTextContentCss } from './contentStyles';
 import { Eye, Code, Sparkles } from 'lucide-react';
 
@@ -41,6 +41,8 @@ export interface CodePenEditorProps {
      * and `onChange` leaves them out of `js` and `combinedHtml`.
      */
     allowScripts?: boolean;
+    /** Where the Visual Editor tab keeps unsaved text; `null` for nowhere. See RichTextEditor. */
+    draftStore?: DraftStore | null;
 }
 
 const DEFAULT_CODE = `<style>
@@ -186,6 +188,7 @@ export function CodePenEditor(props: CodePenEditorProps) {
         onInsertImageClick,
         toolbar = 'full',
         allowScripts = true,
+        draftStore,
     } = props;
 
     const [activeTab, setActiveTab] = useState<'visual' | 'code' | 'preview'>('visual');
@@ -283,6 +286,7 @@ ${code}
                             onUploadImage={onUploadImage}
                             onInsertImageClick={onInsertImageClick}
                             toolbar={toolbar}
+                            draftStore={draftStore}
                         />
                     </div>
                 )}

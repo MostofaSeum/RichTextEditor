@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RichTextEditor } from '../src';
 import { renderEditor, selectText, placeCaretIn } from './helpers';
@@ -257,5 +257,68 @@ describe('RichTextEditor: drafts', () => {
 
         expect(localStorage.getItem('storio_rte_draft')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Restore Draft' })).not.toBeInTheDocument();
+    });
+
+    const memoryStore = (draft: string | null = null) => {
+        const store = {
+            draft,
+            load: () => store.draft,
+            save: (html: string) => { store.draft = html; },
+            clear: () => { store.draft = null; },
+        };
+        return store;
+    };
+    const type = (editor: HTMLElement, html: string) => {
+        editor.innerHTML = html;
+        fireEvent.input(editor);
+    };
+
+    it('keeps drafts of different stores apart, and none with null', () => {
+        vi.useFakeTimers();
+        try {
+            localStorage.setItem('storio_rte_draft', '<p>another page</p>');
+            const [a, b] = [memoryStore(), memoryStore()];
+            type(renderEditor('', { draftStore: a }).editor, '<p>A</p>');
+            type(renderEditor('', { draftStore: b }).editor, '<p>B</p>');
+            type(renderEditor('', { draftStore: null }).editor, '<p>C</p>');
+            act(() => vi.advanceTimersByTime(5000));
+
+            expect([a.draft, b.draft]).toEqual(['<p>A</p>', '<p>B</p>']);
+            expect(localStorage.getItem('storio_rte_draft')).toBe('<p>another page</p>');
+            expect(screen.queryByRole('button', { name: 'Restore Draft' })).not.toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('restores the offered draft even after typing replaced the stored one', () => {
+        vi.useFakeTimers();
+        try {
+            const store = memoryStore('<p>old work</p>');
+            const { editor, lastHtml } = renderEditor('', { draftStore: store });
+            type(editor, '<p>new</p>');
+            act(() => vi.advanceTimersByTime(5000));
+            expect(store.draft).toBe('<p>new</p>');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Restore Draft' }));
+            expect(lastHtml()).toBe('<p>old work</p>');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('keeps text typed before Discard was clicked', () => {
+        vi.useFakeTimers();
+        try {
+            const store = memoryStore('<p>old work</p>');
+            const { editor } = renderEditor('', { draftStore: store });
+            type(editor, '<p>new</p>');
+            act(() => vi.advanceTimersByTime(5000));
+            fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+            act(() => vi.advanceTimersByTime(5000));
+            expect(store.draft).toBe('<p>new</p>');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

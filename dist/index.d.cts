@@ -1,6 +1,13 @@
 import React from 'react';
 export { richTextContentCss } from './contentStyles.cjs';
 
+/** Where the editor keeps unsaved text. Every function works on one draft only. */
+interface DraftStore {
+    /** The saved draft, or null when there is none to offer. */
+    load: () => string | null;
+    save: (html: string) => void;
+    clear: () => void;
+}
 interface RichTextEditorProps {
     /** HTML string value */
     value: string;
@@ -33,8 +40,14 @@ interface RichTextEditorProps {
      * toolbar stays in view while the page scrolls.
      */
     toolbar?: 'full' | 'compact';
+    /**
+     * Where unsaved text is kept. By default it is one draft per browser, shared by every
+     * editor on the site. Pass a store to give each document its own draft, or `null` to
+     * keep none. Keep the same object between renders: another one means another document.
+     */
+    draftStore?: DraftStore | null;
 }
-declare function RichTextEditor({ value, onChange, placeholder, minHeight, className, onUploadImage, onInsertImageClick, onInsertFileClick: _onInsertFileClick, toolbar, }: RichTextEditorProps): React.JSX.Element;
+declare function RichTextEditor({ value, onChange, placeholder, minHeight, className, onUploadImage, onInsertImageClick, onInsertFileClick: _onInsertFileClick, toolbar, draftStore, }: RichTextEditorProps): React.JSX.Element;
 
 interface CodeOutput {
     /** The full single-file source exactly as written (HTML with inline <style> and <script>). */
@@ -71,6 +84,8 @@ interface CodePenEditorProps {
      * and `onChange` leaves them out of `js` and `combinedHtml`.
      */
     allowScripts?: boolean;
+    /** Where the Visual Editor tab keeps unsaved text; `null` for nowhere. See RichTextEditor. */
+    draftStore?: DraftStore | null;
 }
 declare function CodePenEditor(props: CodePenEditorProps): React.JSX.Element;
 
@@ -92,4 +107,4 @@ interface RichTextRendererProps {
  */
 declare function RichTextRenderer({ html, className, style, executeScripts, }: RichTextRendererProps): React.JSX.Element;
 
-export { type CodeOutput, CodePenEditor, type CodePenEditorProps, RichTextEditor, type RichTextEditorProps, RichTextRenderer, type RichTextRendererProps };
+export { type CodeOutput, CodePenEditor, type CodePenEditorProps, type DraftStore, RichTextEditor, type RichTextEditorProps, RichTextRenderer, type RichTextRendererProps };

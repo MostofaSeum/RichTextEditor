@@ -25,6 +25,14 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+/** Where the editor keeps unsaved text. Every function works on one draft only. */
+export interface DraftStore {
+    /** The saved draft, or null when there is none to offer. */
+    load: () => string | null;
+    save: (html: string) => void;
+    clear: () => void;
+}
+
 export interface RichTextEditorProps {
     /** HTML string value */
     value: string;
@@ -57,9 +65,22 @@ export interface RichTextEditorProps {
      * toolbar stays in view while the page scrolls.
      */
     toolbar?: 'full' | 'compact';
+    /**
+     * Where unsaved text is kept. By default it is one draft per browser, shared by every
+     * editor on the site. Pass a store to give each document its own draft, or `null` to
+     * keep none. Keep the same object between renders: another one means another document.
+     */
+    draftStore?: DraftStore | null;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
+
+const SHARED_DRAFT_KEY = 'storio_rte_draft';
+const sharedDraftStore: DraftStore = {
+    load: () => localStorage.getItem(SHARED_DRAFT_KEY),
+    save: (html) => localStorage.setItem(SHARED_DRAFT_KEY, html),
+    clear: () => localStorage.removeItem(SHARED_DRAFT_KEY),
+};
 
 const FONTS = ['Default', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Trebuchet MS'];
 const SIZES = ['8', '10', '11', '12', '14', '16', '18', '20', '24', '28', '32', '36', '48', '72'];
@@ -1036,6 +1057,7 @@ export function RichTextEditor({
     onInsertImageClick,
     onInsertFileClick: _onInsertFileClick,
     toolbar = 'full',
+    draftStore = sharedDraftStore,
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
     const skipSync = useRef(false);
@@ -1103,7 +1125,9 @@ export function RichTextEditor({
 
     const [isListening, setIsListening] = useState(false);
     const recognitionRef = useRef<unknown>(null);
-    const [showDraftBanner, setShowDraftBanner] = useState(false);
+    // The draft on offer. Kept here because typing on replaces the stored one.
+    const hasSavedDraft = useRef(false);
+    const [offeredDraft, setOfferedDraft] = useState<string | null>(null);
     
     const [showDrawModal, setShowDrawModal] = useState(false);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1381,25 +1405,22 @@ export function RichTextEditor({
     }, []);
 
     useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const savedDraft = localStorage.getItem('storio_rte_draft');
-            if (savedDraft && savedDraft !== value && savedDraft !== '<p><br></p>' && savedDraft !== '') {
-                setShowDraftBanner(true);
-            }
-        }
+        const savedDraft = draftStore?.load();
+        setOfferedDraft(savedDraft && savedDraft !== value && savedDraft !== '<p><br></p>' ? savedDraft : null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [draftStore]);
 
     useEffect(() => {
-        if (!hasUnsavedChange) return;
+        if (!hasUnsavedChange || !draftStore) return;
         const interval = setInterval(() => {
             if (editorRef.current) {
-                localStorage.setItem('storio_rte_draft', editorRef.current.innerHTML);
+                draftStore.save(editorRef.current.innerHTML);
+                hasSavedDraft.current = true;
                 setHasUnsavedChange(false);
             }
         }, 5000);
         return () => clearInterval(interval);
-    }, [hasUnsavedChange]);
+    }, [hasUnsavedChange, draftStore]);
 
     const toggleSpeech = () => {
         if (!recognitionRef.current) {
@@ -1421,18 +1442,19 @@ export function RichTextEditor({
     };
 
     const restoreDraft = () => {
-        const savedDraft = localStorage.getItem('storio_rte_draft');
-        if (savedDraft && editorRef.current) {
-            editorRef.current.innerHTML = savedDraft;
-            onChange(savedDraft);
+        if (offeredDraft && editorRef.current) {
+            editorRef.current.innerHTML = offeredDraft;
+            onChange(offeredDraft);
             handleInput();
         }
-        setShowDraftBanner(false);
+        setOfferedDraft(null);
     };
 
     const discardDraft = () => {
-        localStorage.removeItem('storio_rte_draft');
-        setShowDraftBanner(false);
+        draftStore?.clear();
+        setOfferedDraft(null);
+        // Text typed since the draft was offered still needs a draft of its own
+        if (hasSavedDraft.current) setHasUnsavedChange(true);
     };
 
     useEffect(() => {
@@ -2508,7 +2530,7 @@ export function RichTextEditor({
             style={isFullscreen ? fullscreenStyles : undefined}
         >
 
-            {showDraftBanner && (
+            {offeredDraft !== null && (
                 <div className="bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none">
                     <div className="flex items-center gap-2">
                         <Lightbulb className="w-4 h-4 text-indigo-600 shrink-0" />

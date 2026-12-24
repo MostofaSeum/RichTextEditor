@@ -74,6 +74,12 @@ import {
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 var DropdownContext = React.createContext(null);
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+var SHARED_DRAFT_KEY = "storio_rte_draft";
+var sharedDraftStore = {
+  load: () => localStorage.getItem(SHARED_DRAFT_KEY),
+  save: (html) => localStorage.setItem(SHARED_DRAFT_KEY, html),
+  clear: () => localStorage.removeItem(SHARED_DRAFT_KEY)
+};
 var FONTS = ["Default", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana", "Trebuchet MS"];
 var SIZES = ["8", "10", "11", "12", "14", "16", "18", "20", "24", "28", "32", "36", "48", "72"];
 var TRACKED_FORMATS = ["bold", "italic", "underline", "strikeThrough", "superscript", "subscript", "insertUnorderedList", "insertOrderedList"];
@@ -1008,7 +1014,8 @@ function RichTextEditor({
   onUploadImage,
   onInsertImageClick,
   onInsertFileClick: _onInsertFileClick,
-  toolbar = "full"
+  toolbar = "full",
+  draftStore = sharedDraftStore
 }) {
   const editorRef = useRef(null);
   const skipSync = useRef(false);
@@ -1066,7 +1073,8 @@ function RichTextEditor({
   }, [showStats]);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
-  const [showDraftBanner, setShowDraftBanner] = useState(false);
+  const hasSavedDraft = useRef(false);
+  const [offeredDraft, setOfferedDraft] = useState(null);
   const [showDrawModal, setShowDrawModal] = useState(false);
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -1292,23 +1300,20 @@ function RichTextEditor({
     }
   }, []);
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedDraft = localStorage.getItem("storio_rte_draft");
-      if (savedDraft && savedDraft !== value && savedDraft !== "<p><br></p>" && savedDraft !== "") {
-        setShowDraftBanner(true);
-      }
-    }
-  }, []);
+    const savedDraft = draftStore?.load();
+    setOfferedDraft(savedDraft && savedDraft !== value && savedDraft !== "<p><br></p>" ? savedDraft : null);
+  }, [draftStore]);
   useEffect(() => {
-    if (!hasUnsavedChange) return;
+    if (!hasUnsavedChange || !draftStore) return;
     const interval = setInterval(() => {
       if (editorRef.current) {
-        localStorage.setItem("storio_rte_draft", editorRef.current.innerHTML);
+        draftStore.save(editorRef.current.innerHTML);
+        hasSavedDraft.current = true;
         setHasUnsavedChange(false);
       }
     }, 5e3);
     return () => clearInterval(interval);
-  }, [hasUnsavedChange]);
+  }, [hasUnsavedChange, draftStore]);
   const toggleSpeech = () => {
     if (!recognitionRef.current) {
       alert("Web Speech recognition is not supported in this browser. Please use Chrome or Edge.");
@@ -1327,17 +1332,17 @@ function RichTextEditor({
     }
   };
   const restoreDraft = () => {
-    const savedDraft = localStorage.getItem("storio_rte_draft");
-    if (savedDraft && editorRef.current) {
-      editorRef.current.innerHTML = savedDraft;
-      onChange(savedDraft);
+    if (offeredDraft && editorRef.current) {
+      editorRef.current.innerHTML = offeredDraft;
+      onChange(offeredDraft);
       handleInput();
     }
-    setShowDraftBanner(false);
+    setOfferedDraft(null);
   };
   const discardDraft = () => {
-    localStorage.removeItem("storio_rte_draft");
-    setShowDraftBanner(false);
+    draftStore?.clear();
+    setOfferedDraft(null);
+    if (hasSavedDraft.current) setHasUnsavedChange(true);
   };
   useEffect(() => {
     if (editorRef.current && !skipSync.current) {
@@ -2213,7 +2218,7 @@ function RichTextEditor({
       className: `border border-gray-200 rounded-2xl ${compact ? "overflow-clip" : "overflow-hidden"} shadow-sm bg-white flex flex-col ${className}`,
       style: isFullscreen ? fullscreenStyles : void 0,
       children: [
-        showDraftBanner && /* @__PURE__ */ jsxs("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
+        offeredDraft !== null && /* @__PURE__ */ jsxs("div", { className: "bg-indigo-50 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between animate-fadeIn text-xs text-indigo-900 font-semibold select-none", children: [
           /* @__PURE__ */ jsxs("div", { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ jsx(Lightbulb, { className: "w-4 h-4 text-indigo-600 shrink-0" }),
             /* @__PURE__ */ jsx("span", { children: "We found an unsaved draft from your last session. Would you like to restore it?" })
@@ -3602,7 +3607,8 @@ function CodePenEditor(props) {
     onUploadImage,
     onInsertImageClick,
     toolbar = "full",
-    allowScripts = true
+    allowScripts = true,
+    draftStore
   } = props;
   const [activeTab, setActiveTab] = useState2("visual");
   const [code, setCode] = useState2(() => buildInitialCode(props));
@@ -3681,7 +3687,8 @@ ${code}
             minHeight,
             onUploadImage,
             onInsertImageClick,
-            toolbar
+            toolbar,
+            draftStore
           }
         ) }),
         activeTab === "code" && /* @__PURE__ */ jsxs2("div", { className: "flex flex-col", children: [

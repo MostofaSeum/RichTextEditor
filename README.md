@@ -80,7 +80,8 @@ Then restart your dev server (and clear the Next.js cache with `rm -rf .next` if
 Every release is tagged. Pin a version by adding `#<tag>`:
 
 ```bash
-npm install github:MostofaSeum/RichTextEditor#v1.4.0   # latest: allowScripts={false} on CodePenEditor
+npm install github:MostofaSeum/RichTextEditor#v1.5.0   # latest: draftStore, a separate draft for each document
+npm install github:MostofaSeum/RichTextEditor#v1.4.0   # allowScripts={false} on CodePenEditor
 npm install github:MostofaSeum/RichTextEditor#v1.3.2   # icons instead of emojis in the editor's controls
 npm install github:MostofaSeum/RichTextEditor#v1.3.1   # toolbar shows the formats at the cursor
 npm install github:MostofaSeum/RichTextEditor#v1.2.0   # Preview tab
@@ -92,6 +93,25 @@ Check which version you have:
 ```bash
 npm ls @storio/rich-text-editor
 ```
+
+### Upgrading from v1.4.0 to v1.5.0
+**No code changes are required.** Drafts work as before unless you pass a store.
+
+New `draftStore` prop on `<RichTextEditor />` and `<CodePenEditor />`. By default, all editors on a site share one draft in the browser, so one document can be offered another's text. Pass a store to keep each document's draft apart, or `null` to keep none:
+
+```tsx
+const draftStore = useMemo(() => ({
+  load: () => localStorage.getItem(`draft:post-${id}`),
+  save: (html: string) => localStorage.setItem(`draft:post-${id}`, html),
+  clear: () => localStorage.removeItem(`draft:post-${id}`),
+}), [id]);
+
+<RichTextEditor value={content} onChange={setContent} draftStore={draftStore} />
+```
+
+Clear the draft yourself after the document is saved. Keep the same object between renders, as `useMemo` does here.
+
+**Restore Draft** now restores the draft it offered, even if you typed before clicking it.
 
 ### Upgrading from v1.3.2 to v1.4.0
 **No code changes are required.** Scripts work as before unless you opt out.
@@ -378,6 +398,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `onInsertImageClick` | `(callback: (url: string) => void) => void` | `undefined` | Custom modal picker override |
 | `onInsertFileClick` | `(callback: (url: string, name?: string) => void) => void` | `undefined` | Custom attachment hook |
 | `toolbar` | `'full' \| 'compact'` | `'full'` | `compact` for phones: main tools in one scrolling row, the rest behind **More**; stays in view while scrolling |
+| `draftStore` | `DraftStore \| null` | one shared draft | Where unsaved text is kept: `{ load, save, clear }`, or `null` for nowhere |
 
 ### `<CodePenEditor />`
 | Prop | Type | Default | Description |
@@ -389,6 +410,7 @@ Wrap the editor in any container. It will not overflow or break sidebar navigati
 | `showPreview` | `boolean` | `true` | Show/hide the Preview tab (live sandboxed iframe) |
 | `allowScripts` | `boolean` | `true` | `false` for pages that never run scripts: no `<script>` in the hints or placeholder, the Preview does not run them, and `onChange` leaves them out of `js` and `combinedHtml` |
 | `toolbar` | `'full' \| 'compact'` | `'full'` | Toolbar layout of the Visual Editor tab; see `<RichTextEditor />` |
+| `draftStore` | `DraftStore \| null` | one shared draft | Where the Visual Editor tab keeps unsaved text; see `<RichTextEditor />` |
 | `onUploadImage` | `(file: File) => Promise<string> \| string` | `undefined` | Custom cloud uploader hook |
 
 ### `<RichTextRenderer />`
